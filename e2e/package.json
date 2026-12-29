@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "playwright test",
+    "flows": "playwright test",
     "perf": "playwright test --config perf.config.ts",
     "typecheck": "tsc -p tsconfig.json"
   },

@@ -34,7 +34,7 @@
     "build": "turbo run build",
     "start": "pnpm --filter @helix/api start",
     "typecheck": "turbo run typecheck",
-    "test": "turbo run test",
+    "test": "turbo run test --concurrency=1",
     "lint": "biome check .",
     "format": "biome check --write .",
     "db:generate": "pnpm --filter @helix/db generate",
@@ -42,7 +42,7 @@
     "seed": "pnpm --filter @helix/api seed",
     "reset-password": "pnpm --filter @helix/api reset-password",
     "demo": "node scripts/demo.mjs",
-    "e2e": "pnpm --filter @helix/e2e test",
+    "e2e": "pnpm --filter @helix/e2e flows",
     "perf": "pnpm --filter @helix/e2e perf",
     "gate": "node scripts/gate.mjs"
   },
