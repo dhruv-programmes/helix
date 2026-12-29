@@ -142,9 +142,9 @@ HELIX is young. This is version 0.1, and it holds itself to its own rule: here i
 
 | | |
 | --- | --- |
-| **Shown** | The unit, server, browser and performance tests in this repository. Real runs with Claude Code on two small projects, up to "Ready for review". |
+| **Shown** | The unit, server, browser and performance tests in this repository, on Windows and Linux. The server tests on Postgres 17. The Docker images build, and the server in them starts. Real runs with Claude Code on two small projects, up to "Ready for review". |
 | **With stand-ins only** | Codex, and approving and merging after a run |
-| **Not tried for real yet** | A session with Cursor, a repository on GitHub.com, runs on a large code base, runs that take hours |
+| **Not tried for real yet** | An installation that a team works in every day, a session with Cursor, a runner on macOS, a repository on GitHub.com, runs on a large code base, runs that take hours |
 
 If you try one of these, [please say how it went](https://github.com/dhruv-programmes/helix/issues).
 
