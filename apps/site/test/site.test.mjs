@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { BASE } from "../src/layout.mjs";
 import { DOCS, DOCS_INDEX, HOME, INDEXNOW_KEY, SITE_URL } from "../src/pages.mjs";
+import { endpointCount } from "../src/reference.mjs";
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const read = (file) => readFile(join(dist, file), "utf8");
@@ -95,7 +96,7 @@ test("agents find a list of everything, and every page as Markdown", async () =>
   }
   for (const page of LISTED) assert.match(await read(`${page.path}index.md`), /^# /);
   const everything = await read("llms-full.txt");
-  for (const page of DOCS) assert.ok(everything.includes(`Source: ${SITE_URL}${page.path}`));
+  for (const page of [DOCS_INDEX, ...DOCS]) assert.ok(everything.includes(`Source: ${SITE_URL}${page.path}`));
 });
 
 test("the sitemap lists exactly the pages that want to be found", async () => {
@@ -115,11 +116,67 @@ test("a first visit stays small", async () => {
   const first = await Promise.all(
     [
       "index.html",
-      ...files.filter((file) => /^site\..*\.(css|js)$/.test(file)),
+      ...files.filter((file) => /^(site|theme)\..*\.(css|js)$/.test(file)),
       "fonts/hanken-grotesk.woff2",
-      "art/hero.webp",
+      "art/hero-dark.webp",
     ].map(size),
   );
   const total = first.reduce((sum, bytes) => sum + bytes, 0);
   assert.ok(total < 250 * 1024, `${Math.round(total / 1024)} KB before anyone scrolls`);
+});
+
+test("every picture of the product is there for a light and a dark page, whole, and says its real size", async () => {
+  let count = 0;
+  for (const [file, text] of html)
+    for (const [button] of text.matchAll(/<button type="button" class="zoom"[\s\S]*?<\/button>/g)) {
+      const [light, dark] = ["light", "dark"].map(
+        (theme) => new RegExp(`<picture class="when-${theme}">([\\s\\S]*?)</picture>`).exec(button)?.[1],
+      );
+      assert.ok(light && dark, `${file} has a picture for one theme only`);
+      assert.equal(light.replaceAll("-light", ""), dark.replaceAll("-dark", ""), `${file}: the themes differ`);
+      for (const [, set, width, height] of [light, dark].flatMap((picture) => [
+        ...picture.matchAll(/srcset="([^"]+)"[^>]*? width="(\d+)" height="(\d+)"/g),
+      ])) {
+        const real = await sharp(join(dist, fileOf(set.split(", ").at(-1).split(" ")[0]).file)).metadata();
+        assert.ok(Math.abs(real.width / real.height - width / height) < 0.01, `${file}: ${set} would be squeezed`);
+        count++;
+      }
+    }
+  assert.ok(count >= 60, `${count} pictures were looked at`);
+  // Cutting a picture down to a shape takes this rule. Only the drawn strand may use it, and it fits inside.
+  const style = await read((await readdir(dist)).find((name) => /^site\..*\.css$/.test(name)));
+  assert.doesNotMatch(style, /object-fit:\s*cover/);
+});
+
+test("code is coloured, says what it is and loses none of its text", async () => {
+  for (const page of DOCS) {
+    const text = html.get(`${page.path}index.html`);
+    for (const [, inner] of text.matchAll(/<pre tabindex="0"><code>([\s\S]*?)<\/code>/g))
+      assert.doesNotMatch(inner, /style=/);
+  }
+  const page = html.get("docs/self-hosting/index.html");
+  assert.match(page, /<figcaption><code>Caddyfile<\/code>/);
+  assert.match(page, /<span class="t-function">docker<\/span>/);
+  const markdown = await readFile(new URL("../../../docs/quick-start.md", import.meta.url), "utf8");
+  const words = html
+    .get("docs/quick-start/index.html")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&(amp|lt|gt|quot);/g, (_, name) => ({ amp: "&", lt: "<", gt: ">", quot: '"' })[name]);
+  for (const [, code] of markdown.replaceAll("\r\n", "\n").matchAll(/```\w+[^\n]*\n([\s\S]*?)\n```/g))
+    assert.ok(words.includes(code), code);
+});
+
+test("search knows every page, every part of it and every endpoint", async () => {
+  const { base, pages } = JSON.parse(await read((await readdir(dist)).find((name) => /^search\..*\.json$/.test(name))));
+  assert.deepEqual(
+    pages.map(({ path }) => path),
+    [DOCS_INDEX, ...DOCS].map(({ path }) => path),
+  );
+  for (const { path, sections } of pages)
+    for (const [id] of sections)
+      if (id) assert.ok(html.get(`${path}index.html`).includes(`id="${id}"`), `${base}${path}#${id}`);
+  assert.equal(
+    pages.flatMap(({ sections }) => sections).filter(([id]) => id.startsWith("endpoint-")).length,
+    endpointCount,
+  );
 });

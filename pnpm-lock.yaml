@@ -363,15 +363,30 @@ importers:
       '@fontsource-variable/jetbrains-mono':
         specifier: ^5.3.1
         version: 5.3.1
+      '@helix/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@helix/search':
+        specifier: workspace:*
+        version: link:../../packages/search
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.66.1
+      esbuild:
+        specifier: 'catalog:'
+        version: 0.28.2
       marked:
         specifier: ^17.0.6
         version: 17.0.6
       sharp:
         specifier: ^0.35.6
         version: 0.35.6(@types/node@22.20.8)
+      shiki:
+        specifier: ^4.8.2
+        version: 4.8.2
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
 
   apps/web:
     dependencies:

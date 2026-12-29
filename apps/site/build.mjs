@@ -9,14 +9,19 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { dirname, extname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Marked } from "marked";
+import { build as bundle } from "esbuild";
+import { ditherSvg } from "./src/dither.mjs";
 import { home, homeMarkdown } from "./src/home.mjs";
-import { BASE, docsMenu, escapeHtml, layout } from "./src/layout.mjs";
+import { icon } from "./src/icons.mjs";
+import { BASE, docsMenu, layout } from "./src/layout.mjs";
+import { renderMarkdown } from "./src/markdown.mjs";
 import { DOCS, DOCS_INDEX, HOME, INDEXNOW_KEY, REPOSITORY, SITE_URL, TAGLINE, VERSION } from "./src/pages.mjs";
+import * as playground from "./src/playground.mjs";
+import { endpointCount, endpointsMarkdown, reference } from "./src/reference.mjs";
+import { escapeHtml } from "./src/text.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..");
@@ -28,13 +33,27 @@ const write = async (path, content) => {
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, content);
 };
-/** Style sheet and script get their content into their address, so a browser keeps them for as long as they are the same. */
-const hashed = async (name) => {
-  const content = await readFile(join(here, "src", name));
+/** Files get their content into their address, so a browser keeps them for as long as they are the same. */
+const hashed = async (name, content) => {
   const [stem, end] = name.split(".");
   const file = `${stem}.${createHash("sha256").update(content).digest("hex").slice(0, 10)}.${end}`;
   await write(file, content);
   return BASE + file;
+};
+/** Scripts and styles without the comments, and with what they import. */
+const bundled = async (name) => {
+  const { outputFiles } = await bundle({
+    entryPoints: [join(here, "src", name)],
+    bundle: true,
+    minify: true,
+    write: false,
+    format: name === "theme.js" ? "iife" : "esm",
+    target: ["chrome123", "firefox121", "safari17.5"],
+    external: ["*.woff2", "*.svg", "*.webp"],
+    legalComments: "none",
+    logLevel: "warning",
+  });
+  return hashed(name, outputFiles[0].contents);
 };
 /** The day a page last changed, from git. Null in a copy without history, where any date would be made up. */
 const changed = (...sources) => {
@@ -50,7 +69,8 @@ const changed = (...sources) => {
   }
 };
 
-const pageOf = new Map(DOCS.map((doc) => [doc.source, doc]));
+const PAGES = [DOCS_INDEX, ...DOCS];
+const pageOf = new Map(PAGES.map((doc) => [doc.source, doc]));
 /** Where a link in a Markdown file of the repository leads on the site: to its page, or to the file on GitHub. */
 function resolveLink(source, href, toPage) {
   if (/^(?:[a-z]+:|#)/i.test(href)) return href;
@@ -61,45 +81,6 @@ function resolveLink(source, href, toPage) {
   return hash ? `${address}#${hash}` : address;
 }
 
-const slug = (text) =>
-  text
-    .toLowerCase()
-    .replace(/<[^>]+>|&\w+;|`/g, "")
-    .replace(/[^\p{L}\p{N}\s-]/gu, "")
-    .trim()
-    .replace(/\s/g, "-");
-
-function render(doc, text) {
-  const headings = [];
-  const seen = new Map();
-  const marked = new Marked({
-    gfm: true,
-    renderer: {
-      heading({ tokens, depth, text: raw }) {
-        const base = slug(raw);
-        const count = seen.get(base) ?? 0;
-        seen.set(base, count + 1);
-        const id = count ? `${base}-${count}` : base;
-        const inner = this.parser.parseInline(tokens);
-        if (depth === 1) return `<h1>${inner}</h1>\n`;
-        if (depth === 2) headings.push([id, inner.replace(/<[^>]+>/g, "")]);
-        return `<h${depth} id="${id}"><a class="anchor" href="#${id}">${inner}</a></h${depth}>\n`;
-      },
-      code({ text: code }) {
-        return `<figure class="code"><pre tabindex="0"><code>${escapeHtml(code)}</code></pre><button type="button" data-copy aria-label="Copy this code">Copy</button></figure>\n`;
-      },
-      link({ href, title, tokens }) {
-        const address = resolveLink(doc.source, href, (page) => BASE + page.path);
-        return `<a href="${escapeHtml(address)}"${title ? ` title="${escapeHtml(title)}"` : ""}>${this.parser.parseInline(tokens)}</a>`;
-      },
-    },
-  });
-  const html = marked
-    .parse(text)
-    .replaceAll("<table>", '<div class="table"><table>')
-    .replaceAll("</table>", "</table></div>");
-  return { html, headings };
-}
 /** The Markdown as published: links work from anywhere, and code is left alone. */
 const portable = (doc, text) =>
   text
@@ -107,12 +88,62 @@ const portable = (doc, text) =>
     .map((part) =>
       part.startsWith("```")
         ? part
-        : part.replace(
-            /\]\(([^)\s]+)\)/g,
-            (_, href) => `](${resolveLink(doc.source, href, (page) => `${SITE_URL}${page.path}index.md`)})`,
-          ),
+        : part
+            .replace(
+              /<picture>[\s\S]*?<img[^>]*src="([^"]*)"[^>]*alt="([^"]*)"[\s\S]*?<\/picture>/g,
+              (_, file, alt) => `![${alt}](${SITE_URL}images/${posix.basename(file)})`,
+            )
+            .replace("<!-- endpoints -->", () => endpointsMarkdown())
+            .replace(/<!--[\s\S]*?-->\n*/g, "")
+            .replace(
+              /\]\(([^)\s]+)\)/g,
+              (_, href) => `](${resolveLink(doc.source, href, (page) => `${SITE_URL}${page.path}index.md`)})`,
+            ),
     )
     .join("");
+
+const day = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
+/** One page of the documentation, between the header and the footer that every page has. */
+function docsPage({ doc, title, lead, html, headings, modified, i }) {
+  const address = SITE_URL + doc.path;
+  const ask = encodeURIComponent(`Read ${address}index.md so that I can ask you about it.`);
+  const contents = headings
+    .map(({ id, depth, name }) => `<a class="depth-${depth}" href="#${id}">${escapeHtml(name)}</a>`)
+    .join("\n");
+  const [previous, next] = [PAGES[i - 1], PAGES[i + 1]];
+  const problem = `${REPOSITORY}/issues/new?${new URLSearchParams({ title: `Docs: ${doc.name}`, body: `About ${address}\n\n` })}`;
+  return `<div class="docs">
+${docsMenu(doc.path)}
+<article>
+<header>
+${doc.group ? `<p class="crumbs"><a href="${BASE}docs/">Docs</a><span aria-hidden="true">/</span>${doc.group}</p>` : ""}
+<h1>${escapeHtml(title)}</h1>
+<p class="intro">${lead}</p>
+<div class="tools">
+<button type="button" class="needs-script" data-copy-page>${icon("copy")}${icon("check")}Copy page</button>
+<details class="more"><summary>Open in${icon("chevron")}</summary><div>
+<a href="index.md">Markdown</a>
+<a href="https://claude.ai/new?q=${ask}" rel="noopener">Claude</a>
+<a href="https://chatgpt.com/?q=${ask}" rel="noopener">ChatGPT</a>
+<a href="${REPOSITORY}/blob/main/${doc.source}">GitHub</a>
+</div></details>
+</div>
+</header>
+${headings.length > 1 ? `<details class="here"><summary>On this page${icon("chevron")}</summary><nav aria-label="On this page">${contents}</nav></details>` : ""}
+${html}
+<footer>
+<p>${modified ? `Last changed on <time datetime="${modified}">${day.format(new Date(modified))}</time>.` : ""} <a href="${REPOSITORY}/edit/main/${doc.source}">Edit this page</a> <a href="${escapeHtml(problem)}">Report a problem with it</a></p>
+<nav class="around" aria-label="Next and previous page">
+${previous ? `<a rel="prev" href="${BASE}${previous.path}"><span>Previous</span>${previous.name}</a>` : "<span></span>"}
+${next ? `<a rel="next" href="${BASE}${next.path}"><span>Next</span>${next.name}</a>` : ""}
+</nav>
+</footer>
+</article>
+<nav class="toc" aria-label="On this page">
+${headings.length > 1 ? `<p>On this page</p>\n${contents}` : ""}
+</nav>
+</div>`;
+}
 
 async function build() {
   await rm(dist, { recursive: true, force: true });
@@ -129,48 +160,67 @@ async function build() {
       join(dist, "fonts", `${name}-LICENSE.txt`),
     );
   }
-  const assets = { style: await hashed("site.css"), script: await hashed("site.js") };
+  await write("dither.svg", ditherSvg());
+  const [style, script, theme, search, tools] = await Promise.all(
+    ["site.css", "site.js", "theme.js", "search.js", "playground.js"].map(bundled),
+  );
+
+  const inserts = {
+    "playground:query": { html: playground.query.replace("data-play=", `data-playground="${tools}" data-play=`) },
+    "playground:env": { html: playground.env.replace("data-play=", `data-playground="${tools}" data-play=`) },
+    endpoints: reference(),
+  };
+  const rendered = new Map();
+  const images = new Set();
+  for (const doc of PAGES) {
+    const text = (await readFile(join(root, doc.source), "utf8")).replaceAll("\r\n", "\n");
+    const page = await renderMarkdown(text, {
+      source: doc.source,
+      root,
+      inserts,
+      pictures: `${BASE}images/`,
+      link: (href) => resolveLink(doc.source, href, (to) => BASE + to.path),
+    });
+    for (const image of page.images) images.add(image);
+    rendered.set(doc, { ...page, text });
+  }
+  for (const image of images) await cp(image, join(dist, "images", posix.basename(image.replaceAll("\\", "/"))));
+
+  const START = ["quick-start", "self-hosting", "widget", "agent-runs", "api"];
+  const index = await hashed(
+    "search.json",
+    JSON.stringify({
+      base: BASE,
+      pages: PAGES.map((doc) => ({
+        path: doc.path,
+        name: doc.name,
+        title: doc.title,
+        group: doc.group ?? "Documentation",
+        description: doc.description,
+        isStart: START.includes(doc.image) || undefined,
+        sections: rendered
+          .get(doc)
+          .sections.map(({ id, title, text, keywords }, _i) => [id, title, text, ...(keywords ? [keywords] : [])]),
+      })),
+    }),
+  );
+  const assets = { style, script, theme, search, index };
 
   await write("index.html", layout({ page: HOME, body: home(), assets }));
   await write("index.md", homeMarkdown());
 
   const texts = new Map();
-  for (const [i, doc] of DOCS.entries()) {
-    const text = (await readFile(join(root, doc.source), "utf8")).replaceAll("\r\n", "\n");
-    const { html, headings } = render(doc, text);
-    const next = DOCS[i + 1];
+  for (const [i, doc] of PAGES.entries()) {
+    const { title, lead, html, headings, text } = rendered.get(doc);
     const modified = changed(doc.source);
-    const body = `<div class="docs">
-${docsMenu(doc.path)}
-<article>
-${html}
-<p class="after"><a href="${REPOSITORY}/edit/main/${doc.source}">Improve this page</a>${next ? `<a href="${BASE}${next.path}">Next: ${next.name}</a>` : ""}</p>
-</article>
-<nav class="toc" aria-label="On this page">
-${headings.map(([id, name]) => `<a href="#${id}">${name}</a>`).join("\n")}
-</nav>
-</div>`;
-    await write(`${doc.path}index.html`, layout({ page: doc, body, assets, modified }));
+    await write(
+      `${doc.path}index.html`,
+      layout({ page: doc, assets, modified, body: docsPage({ doc, title, lead, html, headings, modified, i }) }),
+    );
     const markdown = portable(doc, text);
     texts.set(doc, markdown);
     await write(`${doc.path}index.md`, markdown);
   }
-  const list = DOCS.map(
-    (doc) =>
-      `<li><a href="${BASE}${doc.path}"><strong>${doc.name}</strong><span>${escapeHtml(doc.description)}</span></a></li>`,
-  ).join("\n");
-  await write(
-    `${DOCS_INDEX.path}index.html`,
-    layout({
-      page: DOCS_INDEX,
-      assets,
-      body: `<div class="docs">\n${docsMenu(DOCS_INDEX.path)}\n<article><h1>Documentation</h1>\n<p>New here? Start with <a href="${BASE}#install">installing HELIX</a>, then add the widget to a page, then connect a runner.</p>\n<ul class="pages">\n${list}\n</ul>\n<p>Every page here is also plain Markdown: add <code>index.md</code> to its address. <a href="${BASE}llms.txt">llms.txt</a> lists them for agents.</p></article>\n</div>`,
-    }),
-  );
-  await write(
-    `${DOCS_INDEX.path}index.md`,
-    `# HELIX documentation\n\n${DOCS.map((doc) => `- [${doc.name}](${SITE_URL}${doc.path}index.md): ${doc.description}`).join("\n")}\n`,
-  );
   await write(
     "404.html",
     layout({
@@ -213,7 +263,7 @@ Facts that are easy to get wrong:
 
 Guides for people who run HELIX or connect something to it.
 
-${DOCS.map((doc) => `- [${doc.name}](${doc.path}index.md): ${doc.description}`).join("\n")}
+${PAGES.map((doc) => `- [${doc.name}](${doc.path}index.md): ${doc.description}`).join("\n")}
 - [Everything in one file](llms-full.txt): all of the pages above
 
 ## Source
@@ -221,19 +271,15 @@ ${DOCS.map((doc) => `- [${doc.name}](${doc.path}index.md): ${doc.description}`).
 - [Repository](${REPOSITORY}): code, issues and releases
 - [AGENTS.md](${REPOSITORY}/blob/main/AGENTS.md): rules and layout for whoever changes the code, people and agents alike
 - [Environment variables](${REPOSITORY}/blob/main/.env.example): every setting of the server
-- [API contract](${REPOSITORY}/tree/main/packages/contracts/src): schemas of every entity and endpoint
+- [API contract](${REPOSITORY}/tree/main/packages/contracts/src): schemas of every entity and of the ${endpointCount} endpoints
 `,
   );
   await write(
     "llms-full.txt",
-    `${homeMarkdown()}\n${DOCS.map((doc) => `\n---\n\nSource: ${SITE_URL}${doc.path}\n\n${texts.get(doc)}`).join("\n")}`,
+    `${homeMarkdown()}\n${PAGES.map((doc) => `\n---\n\nSource: ${SITE_URL}${doc.path}\n\n${texts.get(doc)}`).join("\n")}`,
   );
 
-  const listed = [
-    [HOME, changed("apps/site/src")],
-    [DOCS_INDEX, changed("apps/site/src/pages.mjs")],
-    ...DOCS.map((doc) => [doc, changed(doc.source)]),
-  ];
+  const listed = [[HOME, changed("apps/site/src")], ...PAGES.map((doc) => [doc, changed(doc.source)])];
   await write(
     "sitemap.xml",
     `<?xml version="1.0" encoding="UTF-8"?>
@@ -267,8 +313,8 @@ Sitemap: ${SITE_URL}sitemap.xml
       start_url: BASE,
       scope: BASE,
       display: "browser",
-      background_color: "#0b0b10",
-      theme_color: "#0b0b10",
+      background_color: "#ffffff",
+      theme_color: "#ffffff",
       icons: [192, 512].map((size) => ({
         src: `${BASE}icon-${size}.png`,
         sizes: `${size}x${size}`,
@@ -282,31 +328,4 @@ Sitemap: ${SITE_URL}sitemap.xml
 }
 
 await build();
-
-if (process.argv.includes("--serve")) {
-  const TYPES = {
-    ".html": "text/html",
-    ".css": "text/css",
-    ".js": "text/javascript",
-    ".svg": "image/svg+xml",
-    ".webp": "image/webp",
-    ".jpg": "image/jpeg",
-    ".png": "image/png",
-    ".ico": "image/x-icon",
-    ".woff2": "font/woff2",
-    ".xml": "application/xml",
-    ".webmanifest": "application/manifest+json",
-    ".md": "text/markdown",
-    ".txt": "text/plain",
-  };
-  createServer(async (request, response) => {
-    const { pathname } = new URL(request.url, "http://localhost");
-    if (!pathname.startsWith(BASE)) return response.writeHead(302, { location: BASE }).end();
-    let file = posix.normalize(decodeURIComponent(pathname.slice(BASE.length)) || "index.html");
-    if (file.endsWith("/")) file += "index.html";
-    const found = file.startsWith("..") ? null : await readFile(join(dist, file)).catch(() => null);
-    const type = TYPES[extname(file)] ?? "text/plain";
-    response.writeHead(found ? 200 : 404, { "content-type": `${found ? type : "text/html"}; charset=utf-8` });
-    response.end(found ?? (await readFile(join(dist, "404.html"))));
-  }).listen(4030, "127.0.0.1", () => console.log(`http://localhost:4030${BASE}`));
-}
+if (process.argv.includes("--serve")) await import("./serve.mjs");

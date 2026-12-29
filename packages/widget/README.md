@@ -9,13 +9,19 @@ exactly what is sent. Your team gets the report in HELIX together with the error
 
 ## Install
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/widget-dark.webp">
+  <img src="../../docs/images/widget-light.webp" alt="The feedback panel open on a web shop. A customer describes a problem and sees what will be sent.">
+</picture>
+
 Create an application in HELIX, copy its public key, and put this before `</body>`:
 
 ```html
-<script src="https://helix.example.com/widget/widget.js" data-key="hlx_pub_…" async></script>
+<script src="https://helix.example.com/widget/widget.js"
+        data-key="hlx_pub_…" async></script>
 ```
 
-The key is meant to be public. It can only send reports. List your sites under the application's allowed origins, so
+The key is meant to be public. It can only send reports. List your sites under **Allowed sites** of the application, so
 other sites cannot use it.
 
 If no button appears, look in the browser's console. The usual reason is that the site is missing from the allowed
@@ -51,7 +57,7 @@ a change to your site.
 
 The package is not on a registry. Make it from a checkout of HELIX, and add the file it writes to your project:
 
-```
+```bash
 pnpm --filter @helix/widget pack --pack-destination ~/packages
 pnpm add ~/packages/helix-widget-0.1.0.tgz      # in your project
 ```
@@ -94,7 +100,11 @@ Importing and calling it on a server does nothing. Make the package again when y
 Every text can be replaced. Keep the `{placeholders}`:
 
 ```ts
-init({ key, host, strings: { title: "Feedback geben", send: "Senden", removeFile: "{name} entfernen" } });
+init({
+  key,
+  host,
+  strings: { title: "Feedback geben", send: "Senden", removeFile: "{name} entfernen" },
+});
 ```
 
 All names are in [`src/strings.ts`](src/strings.ts) and [`src/editor/strings.ts`](src/editor/strings.ts). The label of
@@ -147,7 +157,7 @@ their report without files.
 
 With your HELIX address in place of `https://helix.example.com`:
 
-```
+```http
 script-src  https://helix.example.com;
 connect-src https://helix.example.com;
 ```
@@ -170,7 +180,7 @@ computer.
 
 ## Development
 
-```
+```bash
 pnpm --filter @helix/widget build       # dist/, prints gzipped sizes, fails above the budget
 pnpm --filter @helix/widget test
 pnpm --filter @helix/widget typecheck

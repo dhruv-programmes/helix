@@ -1,9 +1,9 @@
-import { AUTHOR, DOCS, DOCS_INDEX, HOME, REPOSITORY, SITE_URL, VERSION } from "./pages.mjs";
+import { icon } from "./icons.mjs";
+import { AUTHOR, DOCS_INDEX, GROUPS, HOME, REPOSITORY, SITE_URL, VERSION } from "./pages.mjs";
+import { escapeHtml } from "./text.mjs";
 
 /** The folder the site is served from, such as "/helix/". Links start with it, so that the 404 page works at any depth. */
 export const BASE = new URL(SITE_URL).pathname;
-export const escapeHtml = (text) =>
-  text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 const person = { "@type": "Person", "@id": `${SITE_URL}#author`, name: AUTHOR.name, url: AUTHOR.url };
 const site = {
@@ -37,7 +37,7 @@ function graph(page, modified) {
         license: "https://www.apache.org/licenses/LICENSE-2.0",
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
-        screenshot: `${SITE_URL}shots/claim-dark-2880.webp`,
+        screenshot: `${SITE_URL}shots/claim-light-2880.webp`,
         author: { "@id": person["@id"] },
       },
       {
@@ -53,7 +53,7 @@ function graph(page, modified) {
   const trail = [
     ["HELIX", SITE_URL],
     ["Documentation", SITE_URL + DOCS_INDEX.path],
-    ...(page.source ? [[page.name, url]] : []),
+    ...(page === DOCS_INDEX ? [] : [[page.name, url]]),
   ];
   return [
     person,
@@ -63,7 +63,7 @@ function graph(page, modified) {
       itemListElement: trail.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })),
     },
     {
-      "@type": page.source ? "TechArticle" : "CollectionPage",
+      "@type": page !== DOCS_INDEX ? "TechArticle" : "CollectionPage",
       headline: page.title,
       name: page.title,
       description: page.description,
@@ -72,11 +72,14 @@ function graph(page, modified) {
       inLanguage: "en",
       isPartOf: { "@id": site["@id"] },
       ...(modified ? { dateModified: modified } : {}),
-      ...(page.source ? { author: { "@id": person["@id"] } } : {}),
+      ...(page !== DOCS_INDEX ? { author: { "@id": person["@id"] } } : {}),
     },
   ];
 }
 
+const FOOTER = [DOCS_INDEX, ...GROUPS.flatMap(({ pages }) => pages)].filter(({ path }) =>
+  ["", "quick-start/", "self-hosting/", "agent-runs/", "widget/", "api/"].includes(path.slice("docs/".length)),
+);
 const speculation = JSON.stringify({
   prerender: [
     { where: { and: [{ href_matches: `${BASE}*` }, { not: { href_matches: `${BASE}*.*` } }] }, eagerness: "moderate" },
@@ -86,6 +89,7 @@ const speculation = JSON.stringify({
 /** A whole page. `assets` has the addresses of the style sheet and the script, which change with their content. */
 export function layout({ page, body, assets, modified, isListed = true }) {
   const url = SITE_URL + page.path;
+  const isDocs = page.path.startsWith("docs/");
   const image = `${SITE_URL}og/${page.image}.jpg`;
   const title = escapeHtml(page.title);
   const description = escapeHtml(page.description);
@@ -112,7 +116,7 @@ ${
 }
 <link rel="describedby" type="text/plain" href="${SITE_URL}llms.txt">
 <link rel="sitemap" type="application/xml" href="${SITE_URL}sitemap.xml">
-<meta property="og:type" content="${page.source ? "article" : "website"}">
+<meta property="og:type" content="${page.source && page !== DOCS_INDEX ? "article" : "website"}">
 <meta property="og:site_name" content="HELIX">
 <meta property="og:locale" content="en_GB">
 <meta property="og:title" content="${title}">
@@ -129,29 +133,35 @@ ${
 <meta name="twitter:image" content="${image}">
 <meta name="twitter:image:alt" content="${alt}">
 <meta name="author" content="${AUTHOR.name}">
-<meta name="theme-color" content="#0b0b10">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b10">
+<meta name="color-scheme" content="light dark">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self' 'inline-speculation-rules'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self' 'inline-speculation-rules'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="${BASE}favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="192x192" href="${BASE}icon-192.png">
 <link rel="apple-touch-icon" href="${BASE}apple-touch-icon.png">
 <link rel="manifest" href="${BASE}site.webmanifest">
 <link rel="preload" as="font" type="font/woff2" href="${BASE}fonts/hanken-grotesk.woff2" crossorigin>
+${page.path === "" ? `<link rel="preload" as="image" type="image/webp" media="(prefers-color-scheme: light)" href="${BASE}art/hero-light.webp" fetchpriority="high">\n<link rel="preload" as="image" type="image/webp" media="(prefers-color-scheme: dark)" href="${BASE}art/hero-dark.webp" fetchpriority="high">\n` : ""}<script src="${assets.theme}"></script>
 <link rel="stylesheet" href="${assets.style}">
 <script type="module" src="${assets.script}"></script>
 <script type="speculationrules">${speculation}</script>
 <script type="application/ld+json">${data}</script>
 </head>
-<body>
+<body data-search-index="${assets.index}" data-search-script="${assets.search}">
 <a class="skip" href="#main">Skip to the content</a>
 <header class="top">
-  <a class="brand" href="${BASE}"><img src="${BASE}icon-192.png" width="32" height="32" alt="">HELIX</a>
+  ${isDocs ? `<button type="button" class="round only-small" popovertarget="menu" aria-label="Pages">${icon("menu")}</button>` : ""}
+  <a class="brand" href="${BASE}"><img src="${BASE}icon-192.png" width="28" height="28" alt="">HELIX</a>
+  <button type="button" class="find needs-script" data-search aria-label="Search the documentation">${icon("search")}<span>Search the docs</span><kbd>Ctrl K</kbd></button>
   <nav aria-label="Main">
-    <a href="${BASE}docs/"${page.path.startsWith("docs/") ? ' aria-current="true"' : ""}>Docs</a>
-    <a href="${BASE}#install">Install</a>
-    <a href="${REPOSITORY}">GitHub</a>
+    <a href="${BASE}docs/"${isDocs ? ' aria-current="true"' : ""}>Docs</a>
+    <a class="wide-only" href="${BASE}docs/api/">API</a>
+    <a class="wide-only" href="${BASE}#install">Install</a>
   </nav>
+  <a class="round" href="${REPOSITORY}" aria-label="HELIX on GitHub">${icon("github")}</a>
+  <button type="button" class="round needs-script" data-theme-switch aria-label="Switch between light and dark">${icon("sun")}${icon("moon")}</button>
 </header>
 <main id="main">
 ${body}
@@ -162,7 +172,7 @@ ${body}
     <p>Free under the Apache 2.0 licence. Made by <a href="${AUTHOR.url}">${AUTHOR.name}</a>.</p>
   </div>
   <nav aria-label="Documentation">
-    ${DOCS.map((doc) => `<a href="${BASE}${doc.path}">${doc.name}</a>`).join("\n    ")}
+    ${FOOTER.map((doc) => `<a href="${BASE}${doc.path}">${doc.name}</a>`).join("\n    ")}
   </nav>
   <nav aria-label="Project">
     <a href="${REPOSITORY}">Source code</a>
@@ -177,7 +187,9 @@ ${body}
 `;
 }
 
-export const docsMenu = (current) => `<nav class="menu" aria-label="Documentation pages">
-${[DOCS_INDEX, ...DOCS].map((doc) => `<a href="${BASE}${doc.path}"${doc.path === current ? ' aria-current="page"' : ""}>${doc.name ?? "Overview"}</a>`).join("\n")}
+/** The pages by group. On a phone it opens over the page, which the browser does without a script. */
+export const docsMenu = (current) => `<nav class="menu" id="menu" popover aria-label="Documentation pages">
+<a class="alone" href="${BASE}${DOCS_INDEX.path}"${DOCS_INDEX.path === current ? ' aria-current="page"' : ""}>${DOCS_INDEX.name}</a>
+${GROUPS.map(({ name, pages }) => `<p>${name}</p>\n<ul>${pages.map((doc) => `<li><a href="${BASE}${doc.path}"${doc.path === current ? ' aria-current="page"' : ""}>${doc.name}</a></li>`).join("")}</ul>`).join("\n")}
 </nav>`;
 export { HOME };

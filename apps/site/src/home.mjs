@@ -1,10 +1,36 @@
-import { BASE, escapeHtml } from "./layout.mjs";
+import { BASE } from "./layout.mjs";
+import { codeBlock, tabs, themed } from "./markdown.mjs";
 import { REPOSITORY } from "./pages.mjs";
 
-const shot = (name, alt, isFirst = false) =>
-  `<img src="${BASE}shots/${name}-dark-1440.webp" srcset="${BASE}shots/${name}-dark-1440.webp 1440w, ${BASE}shots/${name}-dark-2880.webp 2880w" sizes="(max-width: 1240px) 94vw, 1160px" width="1440" height="900" alt="${escapeHtml(alt)}" ${isFirst ? "" : 'loading="lazy" '}decoding="async">`;
-const code = (text, label) =>
-  `<figure class="code"><pre tabindex="0"><code>${escapeHtml(text)}</code></pre><button type="button" data-copy aria-label="Copy ${label}">Copy</button></figure>`;
+const [width, height] = [1440, 900];
+const PANEL = { width: 780, height: 1430 };
+/** A whole screen of HELIX for each theme, and a phone's screen for a phone. */
+const shot = (name, alt) => {
+  const files = Object.fromEntries(
+    ["light", "dark"].map((theme) => [
+      theme,
+      {
+        wide: [1, 2].map((scale) => ({
+          file: `shots/${name}-${theme}-${width * scale}.webp`,
+          width: width * scale,
+          height: height * scale,
+        })),
+        phone: [{ file: `images/${name}-${theme}-phone.webp`, width: 780, height: 1440 }],
+      },
+    ]),
+  );
+  return themed({ base: BASE, name: alt.split(/[.:]/)[0], alt, sizes: "(max-width: 1240px) 94vw, 1160px", files });
+};
+const panel = (alt) =>
+  themed({
+    base: BASE,
+    name: "The feedback panel",
+    alt,
+    sizes: "390px",
+    files: Object.fromEntries(
+      ["light", "dark"].map((theme) => [theme, { wide: [{ file: `shots/panel-${theme}-780.webp`, ...PANEL }] }]),
+    ),
+  });
 
 /** The six levels, as packages/contracts/src/lifecycle.ts has them, with what each looks like in practice. */
 const LEVELS = [
@@ -75,7 +101,7 @@ const QUESTIONS = [
 
 export const home = () => `
 <section class="opening">
-  <img class="art" src="${BASE}art/hero.webp" width="2000" height="1050" alt="" fetchpriority="high">
+  <div class="art"></div>
   <h1>Your agent says it is fixed. HELIX checks.</h1>
   <div class="offer">
     <p>HELIX is an open-source, self-hosted home for customer feedback, bugs and the coding agents that fix them. It runs your tests itself, and never takes an agent’s word for it.</p>
@@ -91,7 +117,7 @@ export const home = () => `
 </section>
 
 <section class="evidence" id="evidence">
-  <div class="strand" aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6].map((level) => `<img data-level="${level}" src="${BASE}art/strand-${level}.webp" width="640" height="1160" alt="" loading="lazy" decoding="async">`).join("")}</div>
+  <div class="strand" aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6].map((level) => ["light", "dark"].map((theme) => `<img class="when-${theme}" data-level="${level}" src="${BASE}art/strand-${level}-${theme}.webp" width="640" height="1160" alt="" loading="lazy" decoding="async">`).join("")).join("")}</div>
   <div>
     <h2>Six rungs between a claim and a fix</h2>
     <p>Each level is a record of its own, and none is guessed from another. Pick one to see what holds the change together at that point.</p>
@@ -108,10 +134,10 @@ export const home = () => `
     <p>Put one script on your site. People describe the problem in a small panel, mark up a screenshot if they like, and see exactly what is sent.</p>
     <p>You get their words together with the console errors, requests and clicks that led there, and a replay if they agreed to one. Similar reports are found for you.</p>
     <p>The script is under 18 KB. What looks like a password, token or card number is taken out before anything leaves the page.</p>
-    ${code('<script src="https://helix.example.com/widget/widget.js"\n        data-key="hlx_pub_…" async></script>', "the widget snippet")}
+    ${codeBlock('<script src="https://helix.example.com/widget/widget.js"\n        data-key="hlx_pub_…" async></script>', 'html title="index.html"')}
     <p><a href="${BASE}docs/widget/">Set up the widget</a></p>
   </div>
-  <figure class="shot">${shot("feedback", "The feedback list in HELIX beside one report. Under the customer's words are three issues that read like it, and the page, browser and release it came from.")}</figure>
+  <div class="panel">${panel("The feedback panel of a web shop. A customer writes that the Pay button does nothing, can add a screenshot or files, and can unfold what will be sent.")}</div>
 </section>
 
 <section class="wide">
@@ -142,7 +168,7 @@ export const home = () => `
     <p>Text from customers and logs is marked as untrusted, so that a bug report is less likely to turn into an instruction.</p>
     <p><a href="${BASE}docs/mcp/">All tools and scopes</a></p>
   </div>
-  ${code('claude mcp add --transport http --scope user helix \\\n  https://helix.example.com/mcp \\\n  --header "Authorization: Bearer $HELIX_TOKEN"', "the MCP command")}
+  ${codeBlock('claude mcp add --transport http --scope user helix \\\n  https://helix.example.com/mcp \\\n  --header "Authorization: Bearer $HELIX_TOKEN"', "bash")}
 </section>
 
 <section class="prose big">
@@ -153,19 +179,17 @@ export const home = () => `
 <section class="prose" id="install">
   <h2>Install HELIX</h2>
   <p>One container and Postgres. Two processor cores and 1 GB of memory are enough for a small team to start.</p>
-  <fieldset class="ways"><legend class="hidden">Way to install</legend>
-    <label><input type="radio" name="way" id="way-docker" checked>Docker</label>
-    <label><input type="radio" name="way" id="way-node">Node.js, to try it</label>
-  </fieldset>
-  <div class="way" data-way="docker">
-    ${code(`git clone ${REPOSITORY}.git\ncd helix\ncp .env.example .env     # set POSTGRES_PASSWORD\ndocker compose up -d`, "the Docker commands")}
-    <p>Open <code>http://localhost:4000</code>. The first person to open it creates the workspace.</p>
-  </div>
-  <div class="way" data-way="node">
-    ${code(`git clone ${REPOSITORY}.git\ncd helix\npnpm install\npnpm seed     # a demo workspace to look around in\npnpm dev`, "the Node.js commands")}
-    <p>You need Node.js 22.12 or later and pnpm. Open <code>http://localhost:3000</code>. This uses an embedded database, which is for trying HELIX and not for your team’s data.</p>
-  </div>
-  <p><a href="${BASE}docs/self-hosting/">HTTPS, backups, upgrades and storage</a></p>
+  ${tabs([
+    [
+      "Docker",
+      `${codeBlock(`git clone ${REPOSITORY}.git\ncd helix\ncp .env.example .env     # set POSTGRES_PASSWORD\ndocker compose up -d`, "bash")}<p>Open <code>http://localhost:4000</code>. The first person to open it creates the workspace.</p>`,
+    ],
+    [
+      "Node.js",
+      `${codeBlock(`git clone ${REPOSITORY}.git\ncd helix\npnpm install\npnpm seed     # a demo workspace to look around in\npnpm dev`, "bash")}<p>You need Node.js 22.12 or later and pnpm. Open <code>http://localhost:3000</code>. This uses an embedded database, which is for trying HELIX and not for your team’s data.</p>`,
+    ],
+  ])}
+  <p><a href="${BASE}docs/quick-start/">The first steps after that</a>, or <a href="${BASE}docs/self-hosting/">HTTPS, backups, upgrades and storage</a></p>
 </section>
 
 <section class="prose" id="questions">

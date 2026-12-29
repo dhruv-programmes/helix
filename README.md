@@ -173,12 +173,19 @@ it. Postgres is the only service it needs. [docs/adr](docs/adr/README.md) has th
 
 | | |
 | --- | --- |
-| [Self-hosting](docs/self-hosting.md) | HTTPS, backups, upgrades, passwords, storage, deployments |
-| [Feedback widget](packages/widget/README.md) | Install, browser SDK, privacy, content security policy |
+| [Quick start](docs/quick-start.md) | From nothing to a first reviewed fix |
+| [Concepts](docs/concepts.md) | The words HELIX is built from |
+| [Feedback](docs/feedback.md), [issues](docs/issues.md), [search](docs/search.md) | Daily work, with [every keyboard shortcut](docs/keyboard-shortcuts.md) |
+| [Agent runs](docs/agent-runs.md), [evidence](docs/evidence.md) | Start an agent, watch it, and see what is shown and what is only claimed |
 | [Runner](apps/runner/README.md) | Agents, permissions, repositories, custom commands |
-| [Evidence](docs/evidence.md) | What each level means and what HELIX points out |
-| [MCP server](docs/mcp.md) | Clients, tools, scopes |
+| [Automations](docs/automations.md) | Rules that do the routine work |
+| [Feedback widget](packages/widget/README.md) | Install, browser SDK, privacy, content security policy |
+| [MCP server](docs/mcp.md), [HTTP API](docs/api.md), [webhooks](docs/webhooks.md), [GitHub](docs/github.md) | Connect HELIX to what you have |
+| [Self-hosting](docs/self-hosting.md), [configuration](docs/configuration.md) | HTTPS, backups, upgrades, storage, and every setting |
+| [Roles](docs/roles.md), [troubleshooting](docs/troubleshooting.md) | Who may do what, and what to do when something does not work |
 | [Decisions](docs/adr/README.md) | Why it is built this way |
+
+The [documentation site](https://dhruv-programmes.github.io/helix/docs/) has the same pages with search and a list of every endpoint.
 
 For language models: [llms.txt](https://dhruv-programmes.github.io/helix/llms.txt) and
 [everything in one file](https://dhruv-programmes.github.io/helix/llms-full.txt).

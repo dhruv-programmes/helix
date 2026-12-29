@@ -44,6 +44,7 @@ do not paste an agent's summary as proof. HELIX exists because that is not one.
 
 The pages at [dhruv-programmes.github.io/helix](https://dhruv-programmes.github.io/helix/) are made from the Markdown files in this
 repository. Change the file, and the page follows. `pnpm --filter @helix/site dev` shows them on your machine.
+What you can use besides plain Markdown is in [AGENTS.md](AGENTS.md#documentation).
 
 ## Licence
 

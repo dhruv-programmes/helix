@@ -99,8 +99,12 @@ To find your way: an endpoint starts in `packages/contracts/src/endpoints.ts`, i
 ## Documentation
 
 - Docs change in the same pull request as the behaviour. They are plain Markdown in `docs/` and the READMEs of the widget and the runner.
-- The website is made from them: `pnpm --filter @helix/site dev`. A new page needs an entry in `apps/site/src/pages.mjs`, with a title, a
-  description of at most 160 characters and a picture (`pnpm --filter @helix/site art name`).
+- The website is made from them: `pnpm --filter @helix/site dev`. A new page needs an entry in a group of `apps/site/src/pages.mjs`, with a
+  title, a description of at most 160 characters and a card for shared links (`pnpm --filter @helix/site art name`).
+- Beyond plain Markdown the site knows ` ```bash title=".env" {2,4-5} ` (a file name and marked lines), `> [!TIP]` and the other GitHub alerts,
+  `<!-- tabs -->` with a bold line as the name of each tab, and `<!-- steps -->` around `###` headings. All of it still reads well on GitHub.
+- A picture of the product is a `<picture>` with a light and a dark file, never cropped. `apps/site/art/shots.mjs` takes all of them from the demo.
+- The endpoint list on the API page comes from `packages/contracts`. Do not write endpoints down by hand.
 - Claim only what has been shown. "Status" in the README lists what has not been tried. Keep it true.
 
 ## Checks

@@ -5,6 +5,11 @@ then finds out for itself. What a change has shown is kept in six separate level
 
 ## The six levels
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/claim-dark.webp">
+  <img src="images/claim-light.webp" alt="A run where the agent reported success and the checks of HELIX did not pass. The failing test is quoted under exit code 1.">
+</picture>
+
 | Level | What it means | Who can write it |
 | --- | --- | --- |
 | Agent report | What the agent says it did. A claim, not proof. | The agent |

@@ -34,6 +34,7 @@
   uniform float roll, zoom, focus, aperture, proven;
   uniform vec2 rungsShown, shift;
   uniform float HALF;         // half the width of a strand
+  uniform float day;          // 1 in a bright room, for a light page
   out vec4 color;
 
   const float PI = 3.14159265;
@@ -107,6 +108,14 @@
   }
   // A dark studio with three soft lamps.
   vec3 studio(vec3 d) {
+    if (day > 0.5) {
+      // The same lamps in a white room, with a grey floor and one dark wall that give the metal its edges.
+      vec3 w = mix(vec3(0.2, 0.2, 0.225), vec3(0.72, 0.72, 0.75), smoothstep(-0.7, 0.8, d.y));
+      w *= 1.0 - 0.8 * box(d, normalize(vec3(0.95, 0.1, 0.3)), vec2(0.3, 0.8), 0.3);
+      w += vec3(3.0, 3.0, 3.1) * box(d, normalize(vec3(-0.55, 0.95, 0.55)), vec2(0.5, 0.3), 0.18);
+      w += vec3(0.5, 0.48, 0.75) * box(d, normalize(vec3(-0.2, -0.9, -0.5)), vec2(0.9, 0.35), 0.35);
+      return w;
+    }
     vec3 c = vec3(0.012, 0.012, 0.018) + vec3(0.03, 0.03, 0.045) * smoothstep(-0.6, 1.0, d.y);
     c += vec3(5.0, 5.0, 5.4) * box(d, normalize(vec3(-0.55, 0.95, 0.55)), vec2(0.5, 0.3), 0.18);
     c += vec3(1.5, 1.55, 1.9) * box(d, normalize(vec3(0.9, 0.25, 0.7)), vec2(0.22, 0.75), 0.2);
@@ -116,14 +125,17 @@
   vec3 rungColor(float id) {
     float kind = mod(id, 6.0);
     if (id > proven) return vec3(0.0);
+    if (day > 0.5) return kind == 0.0 ? vec3(0.03, 0.2, 0.85) : vec3(0.005, 0.3, 0.1);
     return kind == 0.0 ? vec3(0.16, 0.42, 1.0) : vec3(0.045, 0.5, 0.17);
   }
-  vec3 path(vec3 o, vec3 d) {
+  vec3 path(vec3 o, vec3 d, out float covered) {
     vec3 light = vec3(0), through = vec3(1);
+    covered = 1.0;
     for (int bounce = 0; bounce < 5; bounce++) {
       vec3 p; float id;
       if (!hit(o, d, p, id)) {
         // Seen directly, the room is the plain background, so that a page can continue it.
+        if (bounce == 0) covered = 0.0;
         return light + (bounce == 0 ? vec3(0.0) : through * studio(d));
       }
       vec3 n = normalAt(p);
@@ -137,7 +149,7 @@
           through *= 0.12;
           d = normalize(reflect(d, n) + ball * 0.25);
         } else {
-          through *= vec3(0.075, 0.075, 0.09);
+          through *= day > 0.5 ? vec3(0.34, 0.34, 0.37) : vec3(0.075, 0.075, 0.09);
           d = normalize(n + ball * 0.999);
         }
       } else {
@@ -166,22 +178,29 @@
     vec3 at = eye + d * focus / dot(d, front);
     float a = rnd() * 2.0 * PI;
     vec3 o = eye + (right * cos(a) + up * sin(a)) * sqrt(rnd()) * aperture;
-    vec3 sum = pass == 0 ? vec3(0) : texelFetch(before, pixel, 0).rgb;
-    vec3 now = min(path(o, normalize(at - o)), vec3(8.0));
-    color = vec4(sum + now, 1);
+    vec4 sum = pass == 0 ? vec4(0) : texelFetch(before, pixel, 0);
+    float covered;
+    vec3 now = min(path(o, normalize(at - o), covered), vec3(8.0));
+    color = sum + vec4(now, covered);
   }`;
 
   const show = `#version 300 es
   precision highp float;
   uniform sampler2D before;
-  uniform float count;
+  uniform float count, day;
   out vec4 color;
   void main() {
-    vec3 c = texelFetch(before, ivec2(gl_FragCoord.xy), 0).rgb / count;
+    vec4 whole = texelFetch(before, ivec2(gl_FragCoord.xy), 0) / count;
+    // On white, an edge that is half covered shows half of the page behind it.
+    vec3 c = day > 0.5 ? whole.rgb / max(whole.a, 0.0001) : whole.rgb;
     c = c * 0.95;
     c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
     c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
     vec3 ground = vec3(11.0, 11.0, 16.0) / 255.0;
+    if (day > 0.5) {
+      color = vec4(mix(vec3(1.0), c, whole.a), 1);
+      return;
+    }
     // A little noise hides the steps between two dark tones.
     float noise = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
     color = vec4(ground + c * (1.0 - ground) + (max(c.r, c.g) > 0.004 ? noise / 255.0 : 0.0), 1);
@@ -234,6 +253,7 @@
     gl.uniform1f(at("aperture"), number("aperture", 0.05));
     gl.uniform1f(at("proven"), number("proven", 100));
     gl.uniform1f(at("HALF"), number("half", 0.44));
+    gl.uniform1f(at("day"), number("day", 0));
     gl.uniform2fv(at("shift"), vector("shift", "0,0"));
     gl.uniform2fv(at("rungsShown"), vector("rungs", "-1000,1000"));
     gl.bindTexture(gl.TEXTURE_2D, buffers[pass % 2].texture);
@@ -251,6 +271,7 @@
   gl.scissor(0, 0, width, height);
   gl.useProgram(showing);
   gl.uniform1f(gl.getUniformLocation(showing, "count"), samples);
+  gl.uniform1f(gl.getUniformLocation(showing, "day"), number("day", 0));
   gl.bindTexture(gl.TEXTURE_2D, buffers[samples % 2].texture);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.drawArrays(gl.TRIANGLES, 0, 3);

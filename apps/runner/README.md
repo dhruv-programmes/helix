@@ -5,10 +5,15 @@ port has to be open.
 
 ## Start
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/agents-dark.webp">
+  <img src="../../docs/images/agents-light.webp" alt="The Agents page with Claude Code, Codex and Cursor, what each may do and how its latest runs ended.">
+</picture>
+
 You need Node.js 22 or later, git 2.31 or later, and at least one agent: Claude Code, Codex, Cursor, or a command of
 your own. In HELIX, add a runner under Agents and copy its token. Then, from a checkout of HELIX:
 
-```
+```bash
 pnpm --filter @helix/runner build
 export HELIX_URL=https://helix.example.com
 export HELIX_RUNNER_TOKEN=hlx_run_...

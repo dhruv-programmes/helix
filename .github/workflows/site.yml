@@ -4,7 +4,17 @@ on:
   push:
     branches: [main]
     paths:
-      [apps/site/**, docs/**, brand/**, apps/runner/README.md, packages/widget/README.md, .github/workflows/site.yml]
+      # The API reference and the search of the site are made from the contracts and the search package.
+      - apps/site/**
+      - docs/**
+      - brand/**
+      - packages/contracts/**
+      - packages/search/**
+      - packages/widget/README.md
+      - apps/runner/README.md
+      - CHANGELOG.md
+      - pnpm-lock.yaml
+      - .github/workflows/site.yml
   workflow_dispatch:
 permissions: { contents: read }
 concurrency: { group: pages, cancel-in-progress: false }
@@ -20,7 +30,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: pnpm }
-      - run: pnpm install --frozen-lockfile --filter @helix/site
+      - run: pnpm install --frozen-lockfile --filter @helix/site...
       - run: pnpm --filter @helix/site test
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

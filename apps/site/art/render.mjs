@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
+import { BAYER } from "../src/dither.mjs";
 import { DOCS, DOCS_INDEX } from "../src/pages.mjs";
 
 const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
@@ -32,26 +33,53 @@ const VIEWS = {
   column: { eye: "0,-3,8.5", target: "0,2.35,0", roll: 1.5708, zoom: 1.7, focus: 9, shift: "0.92,0" },
   rise: { eye: "-2.4,2.6,5.4", target: "0.5,1.25,0", roll: 0.42, zoom: 1.25, focus: 6, shift: "-0.1,-0.16" },
 };
-/** Where the title of a card continues on the next line. */
-const CARD_BREAKS = {
-  "self-hosting": / own/,
-  widget: / that| what/g,
-  runner: / on a| you/g,
-  evidence: / a claim/,
-  mcp: / your coding/,
-  decisions: / built/,
+/** Where the words go in each view, and which view a page has. Pages next to each other look different. */
+const PLACES = { sweep: "low", near: "low", rise: "high", tunnel: "high", tower: "", column: "" };
+const VIEW_OF = {
+  "self-hosting": "near",
+  widget: "rise",
+  runner: "tunnel",
+  evidence: "column",
+  mcp: "tower",
+  decisions: "sweep",
+  "quick-start": "sweep",
+  concepts: "tower",
+  feedback: "rise",
+  issues: "column",
+  search: "near",
+  "keyboard-shortcuts": "tunnel",
+  "agent-runs": "sweep",
+  automations: "near",
+  github: "tunnel",
+  webhooks: "tower",
+  api: "column",
+  configuration: "rise",
+  roles: "tower",
+  troubleshooting: "tunnel",
+  changelog: "rise",
 };
+/** Two or three lines of about the same length, because a card has room for about twenty letters in a line. */
+function breakTitle(title) {
+  const words = title.split(" ");
+  const count = title.length > 38 ? 3 : 2;
+  let best = [title];
+  const tryFrom = (lines, rest) => {
+    if (lines.length === count - 1) {
+      const all = [...lines, rest.join(" ")];
+      if (Math.max(...all.map((line) => line.length)) < Math.max(...best.map((line) => line.length))) best = all;
+      return;
+    }
+    for (let i = 1; i < rest.length; i++) tryFrom([...lines, rest.slice(0, i).join(" ")], rest.slice(i));
+  };
+  if (title.length > 14) tryFrom([], words);
+  return best.join("\n");
+}
 const CARDS = [
-  { name: "home", view: "sweep", title: "Your agent says it is\nfixed. HELIX checks.", at: "low" },
+  { name: "home", view: "sweep", title: "Your agent says it is\nfixed. HELIX checks." },
   { name: DOCS_INDEX.image, view: "tower", title: DOCS_INDEX.card },
-  ...DOCS.map(({ image, card }, i) => ({
-    name: image,
-    view: ["near", "rise", "tunnel", "column", "tower", "sweep"][i],
-    title: card.replace(CARD_BREAKS[image] ?? "", (space) => space.replace(" ", "\n")),
-    at: ["low", "high", "high", "", "", "low"][i],
-  })),
-  { name: "social", view: "sweep", title: "Your agent says it is\nfixed. HELIX checks.", at: "low", size: [1280, 640] },
-];
+  ...DOCS.map(({ image, card }) => ({ name: image, view: VIEW_OF[image], title: breakTitle(card) })),
+  { name: "social", view: "sweep", title: "Your agent says it is\nfixed. HELIX checks.", size: [1280, 640] },
+].map((card) => ({ ...card, at: PLACES[card.view] }));
 
 /** On a card the words need more room than on the page. */
 const CARD_SHIFT = {
@@ -60,14 +88,6 @@ const CARD_SHIFT = {
   near: { shift: "-0.13,0.25" },
 };
 
-// The usual 8 by 8 pattern that turns shades into dots.
-const BAYER = [0, 1, 2].reduce(
-  (m) => [
-    ...m.map((row) => [...row.map((v) => 4 * v), ...row.map((v) => 4 * v + 2)]),
-    ...m.map((row) => [...row.map((v) => 4 * v + 3), ...row.map((v) => 4 * v + 1)]),
-  ],
-  [[0]],
-);
 const CELL = 10;
 /** How far the ribbon has to stay away from the words. */
 const CLEAR = 22;
@@ -143,14 +163,19 @@ const report = async (file) => {
 };
 
 try {
-  if (wanted("hero")) {
-    const file = path("../public/art/hero.webp");
-    await sharp(await draw(2000, 1050, 420, VIEWS.sweep))
-      .webp({ quality: 80, effort: 6 })
-      .toFile(file);
-    await report(file);
-  }
-  if (wanted("strand"))
+  // Once for a dark page and once for a light one.
+  for (const [theme, day] of [
+    ["dark", 0],
+    ["light", 1],
+  ]) {
+    if (wanted("hero")) {
+      const file = path(`../public/art/hero-${theme}.webp`);
+      await sharp(await draw(2000, 1050, 420, { ...VIEWS.sweep, day }))
+        .webp({ quality: 80, effort: 6 })
+        .toFile(file);
+      await report(file);
+    }
+    if (!wanted("strand")) continue;
     // One picture for each level that has been reached. The page shows them on top of each other.
     for (let level = 0; level <= 6; level++) {
       const view = {
@@ -162,12 +187,13 @@ try {
         rungs: "0,5",
         half: 0.27,
       };
-      const file = path(`../public/art/strand-${level}.webp`);
-      await sharp(await draw(640, 1160, 420, { ...view, proven: level - 1 }))
+      const file = path(`../public/art/strand-${level}-${theme}.webp`);
+      await sharp(await draw(640, 1160, 420, { ...view, day, proven: level - 1 }))
         .webp({ quality: 78, effort: 6 })
         .toFile(file);
       await report(file);
     }
+  }
 
   const font = await readFile(
     require.resolve("@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2"),
@@ -193,6 +219,16 @@ try {
       .high h1 { left: 556px; bottom: auto; top: 156px; }
     </style><body class="${at ?? ""}"><div class="brand"><img src="data:image/png;base64,${icon}" width="72" height="72">HELIX</div><h1>${title}</h1>`);
     await page.evaluate(() => document.fonts.ready);
+    // A long line gets smaller until it keeps the same distance from the edge as everything else.
+    await page.evaluate((width) => {
+      const heading = document.querySelector("h1");
+      for (let size = Number.parseFloat(getComputedStyle(heading).fontSize); size > 40; size--) {
+        heading.style.fontSize = `${size}px`;
+        const { left, right } = heading.getBoundingClientRect();
+        if (left >= 50 && right <= width - 50) return;
+      }
+      throw new Error("The title does not fit on its card");
+    }, width);
     const words = await page.evaluate(() =>
       [...document.querySelectorAll(".brand, h1")].map((element) => {
         const { left, top, right, bottom } = element.getBoundingClientRect();

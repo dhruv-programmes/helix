@@ -1,5 +1,7 @@
 # Running HELIX for a team
 
+Put HELIX on your own server with HTTPS, keep backups, and upgrade it without surprises.
+
 ## What it needs
 
 One container and Postgres 15 or later. Two processor cores and 1 GB of memory are a sensible start for a small team. Agents
@@ -11,7 +13,7 @@ Settings go in a file named `.env` in the root of this repository. [.env.example
 
 `compose.yaml` publishes HELIX on this machine only. Put a reverse proxy with a certificate in front of it and set, in `.env`:
 
-```
+```ini title=".env"
 PUBLIC_URL=https://helix.example.com
 TRUST_PROXY=1
 SETUP_TOKEN=a-long-random-text
@@ -21,9 +23,15 @@ SETUP_TOKEN=a-long-random-text
 front of HELIX. HELIX believes only what those wrote about a visitor's address, so a number that is too high lets visitors
 invent theirs. A proxy that reaches HELIX from a public address has to be named by its address instead.
 
-With Caddy, the whole proxy is:
+A proxy in front of HELIX must not buffer its live updates:
 
-```
+<!-- tabs -->
+
+**Caddy**
+
+This is the whole proxy:
+
+```caddy title="Caddyfile"
 helix.example.com {
 	reverse_proxy localhost:4000 {
 		flush_interval -1
@@ -31,9 +39,11 @@ helix.example.com {
 }
 ```
 
-With nginx, in the `server` block that has your certificate:
+**nginx**
 
-```
+In the `server` block that has your certificate:
+
+```nginx
 location / {
 	proxy_pass http://127.0.0.1:4000;
 	proxy_set_header Host $host;
@@ -45,6 +55,8 @@ location / {
 }
 ```
 
+<!-- /tabs -->
+
 Live updates are one long response, so a proxy must not buffer or cut it off. Runners send up to 64 MB at once, and reports
 with recordings and files are larger than the 1 MB nginx accepts by default.
 
@@ -53,13 +65,13 @@ with recordings and files are larger than the 1 MB nginx accepts by default.
 HELIX needs Node.js 22.12 or later, [pnpm](https://pnpm.io/installation) and a Postgres database whose owner is the user in the
 address. In `.env`:
 
-```
+```ini title=".env"
 DATABASE_URL=postgres://helix:password@localhost:5432/helix
 PUBLIC_URL=https://helix.example.com
 HELIX_DATA_DIR=/var/lib/helix
 ```
 
-```
+```bash
 pnpm install
 pnpm build
 pnpm start     # http://localhost:4000, or the HELIX_PORT in .env
@@ -110,7 +122,7 @@ both the link and its use.
 A new password opens every workspace the person belongs to. So the link is refused when one of them has members the admin
 cannot manage. For that person, and for an only owner, whoever runs the server makes the link:
 
-```
+```bash
 docker compose exec helix node reset-password.js you@example.com
 ```
 
@@ -122,20 +134,27 @@ HELIX again before opening the link.
 Four things belong together: the database, the files, the key that encrypts stored credentials, and `.env`. The key is
 `HELIX_SECRET_KEY`, or `secret.key` among the files if you did not set one. In a Linux or macOS shell (on Windows, in WSL):
 
-```
+```bash
 docker compose exec -T postgres pg_dump -U helix -Fc helix > helix.dump &&
 docker compose exec -T helix tar -C /data -cf - . > helix-data.tar
 ```
 
-To restore, here or in a new installation, put `.env` back first. **This replaces the database that is there:**
+To restore, here or in a new installation, put `.env` back first.
 
-```
+> [!WARNING]
+> These commands replace the database that is there.
+
+```bash
 docker compose stop helix
 docker compose up -d --wait postgres &&
-docker compose exec -T postgres sh -c 'dropdb -U helix --if-exists --force helix && createdb -U helix helix' &&
-docker compose exec -T postgres pg_restore -U helix -d helix --exit-on-error < helix.dump &&
-docker compose run --rm -T --no-deps --entrypoint tar helix -C /data -xf - < helix-data.tar &&
-docker compose exec -T postgres psql -U helix -d helix -c 'update workspaces set seq = seq + 1000000' &&
+docker compose exec -T postgres sh -c \
+  'dropdb -U helix --if-exists --force helix && createdb -U helix helix' &&
+docker compose exec -T postgres \
+  pg_restore -U helix -d helix --exit-on-error < helix.dump &&
+docker compose run --rm -T --no-deps --entrypoint tar helix \
+  -C /data -xf - < helix-data.tar &&
+docker compose exec -T postgres \
+  psql -U helix -d helix -c 'update workspaces set seq = seq + 1000000' &&
 docker compose up -d
 ```
 
@@ -147,7 +166,7 @@ Without Docker, back up with `pg_dump` and copy `HELIX_DATA_DIR`. For the embedd
 
 ## Upgrades
 
-```
+```bash
 git pull
 docker compose up -d --build
 ```
@@ -168,7 +187,7 @@ For a MinIO beside HELIX, use `STORAGE_URL=s3://helix`, `S3_ENDPOINT=http://mini
 
 ## A runner in a container
 
-```
+```ini title=".env"
 RUNNER_AGENTS="@openai/codex"
 HELIX_RUNNER_TOKEN=...
 CODEX_API_KEY=...
@@ -182,7 +201,7 @@ mounted and named in `HELIX_ALLOW_PATHS`. If only some of the installed agents s
 `bwrap`. Docker does not let that start. Claude Code is then only told not to use the network, nothing stops a command that
 does, and the run lists it as not enforced. To let the sandbox start, add a `compose.override.yaml`:
 
-```yaml
+```yaml title="compose.override.yaml"
 services:
   runner:
     security_opt: ["seccomp=unconfined", "apparmor=unconfined", "systempaths=unconfined"]
@@ -197,7 +216,7 @@ shows whether it worked.
 A pipeline can report each deployment, which HELIX then shows on the run that made the change. Create an API token with the
 `executions.review` scope. The Integrations page has this ready for GitHub Actions too:
 
-```
+```bash
 curl --fail-with-body https://helix.example.com/hooks/deploy \
   -H "Authorization: Bearer $HELIX_TOKEN" -H "Content-Type: application/json" \
   -d '{"sha": "the full commit id", "environment": "production", "status": "success"}'

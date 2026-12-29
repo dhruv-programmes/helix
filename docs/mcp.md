@@ -7,26 +7,35 @@ It uses the streamable HTTP transport and needs an API token. No extra program h
 
 ## Connect
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/tokens-dark.webp">
+  <img src="images/tokens-light.webp" alt="The page for API tokens under Settings.">
+</picture>
+
 Create a token in HELIX under Settings, API tokens, and put it into the variable `HELIX_TOKEN`. The Integrations page has these
 snippets with your own address filled in.
+
+<!-- tabs -->
 
 **Claude Code**
 
 ```bash
-claude mcp add --transport http --scope user helix https://helix.example.com/mcp --header "Authorization: Bearer $HELIX_TOKEN"
+claude mcp add --transport http --scope user helix \
+  https://helix.example.com/mcp \
+  --header "Authorization: Bearer $HELIX_TOKEN"
 ```
 
-**Codex**, in `~/.codex/config.toml`
+**Codex**
 
-```toml
+```toml title="~/.codex/config.toml"
 [mcp_servers.helix]
 url = "https://helix.example.com/mcp"
 bearer_token_env_var = "HELIX_TOKEN"
 ```
 
-**Cursor**, in `.cursor/mcp.json`
+**Cursor**
 
-```json
+```json title=".cursor/mcp.json"
 {
   "mcpServers": {
     "helix": {
@@ -36,6 +45,8 @@ bearer_token_env_var = "HELIX_TOKEN"
   }
 }
 ```
+
+<!-- /tabs -->
 
 ## Tools
 
