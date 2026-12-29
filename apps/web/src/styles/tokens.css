@@ -1,0 +1,490 @@
+/*
+ * HELIX design tokens. Everything on screen reads from here, including both ObsidianUI components.
+ *
+ * Colour means state. Chrome is neutral, --hx-agent marks agent activity, selection and focus, and nothing else is tinted.
+ * Text and state colours meet 4.5:1 on the surface they are used on, in both themes; test/contrast.test.ts checks it.
+ */
+:root {
+  color-scheme: light;
+
+  --hx-canvas: #f6f6f6;
+  --hx-surface: #ffffff;
+  --hx-raised: #ffffff;
+  --hx-sunken: #f3f3f3;
+  --hx-picture-edge: rgb(0 0 0 / 0.1);
+  /* Behind a white icon, in both themes. */
+  --hx-file-red: #d1453b;
+  --hx-file-green: #1d8255;
+  --hx-file-amber: #a86a12;
+  --hx-file-blue: #3a6ed8;
+  --hx-file-violet: #7d59d4;
+  --hx-file-grey: #6b7078;
+  /* How large one picture in a text gets. */
+  --hx-picture-height: 420px;
+  --hx-picture-width: 100%;
+  --hx-hover: rgb(0 0 0 / 0.04);
+  --hx-active: rgb(0 0 0 / 0.075);
+  --hx-selected: color-mix(in oklab, var(--hx-agent) 9%, transparent);
+  --hx-line: #e8e8e8;
+  --hx-line-strong: #d4d4d4;
+
+  --hx-ink: #171717;
+  --hx-muted: #565656;
+  --hx-subtle: #6e6e6e;
+  --hx-faint: #a3a3a3;
+  --hx-invert: #ffffff;
+
+  --hx-good: #137a3b;
+  --hx-warn: #9a5b00;
+  --hx-bad: #c4281c;
+  --hx-info: #2459c9;
+  --hx-review: #6b46d6;
+
+  --hx-agent: #1f63d6;
+  --hx-agent-ink: #ffffff;
+
+  --hx-shadow-control: 0 0 0 1px rgb(0 0 0 / 0.09), 0 1px 1.5px rgb(0 0 0 / 0.05);
+  --hx-shadow-layer: 0 0 0 1px rgb(0 0 0 / 0.08), 0 2px 4px rgb(0 0 0 / 0.04), 0 14px 32px -8px rgb(0 0 0 / 0.18);
+  --hx-shadow-panel: 0 0 0 1px rgb(0 0 0 / 0.07), 0 24px 64px -12px rgb(0 0 0 / 0.26);
+  --hx-scrim: rgb(0 0 0 / 0.22);
+
+  --hx-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --hx-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --hx-row: 34px;
+  --hx-control: 28px;
+  /* The facts beside a record, in a grid of at most 1176px. They grow with it, so that they are not cut for no reason. */
+  --hx-side: clamp(256px, 30.6%, 360px);
+}
+
+/* A choice of agent colour must keep clear of the state colours above. Violet is "ready for review", amber a warning. */
+:root[data-accent="teal"] {
+  --hx-agent: #0b7568;
+}
+
+:root[data-density="compact"] {
+  --hx-row: 28px;
+  --hx-control: 26px;
+}
+/* A finger needs more room than a pointer, whatever density was chosen on a desk. */
+@media (pointer: coarse) {
+  :root,
+  :root[data-density] {
+    --hx-row: 44px;
+    --hx-control: 40px;
+  }
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  --hx-canvas: #101010;
+  --hx-surface: #161616;
+  --hx-raised: #1f1f1f;
+  --hx-sunken: #121212;
+  --hx-picture-edge: rgb(255 255 255 / 0.12);
+  --hx-hover: rgb(255 255 255 / 0.045);
+  --hx-active: rgb(255 255 255 / 0.085);
+  --hx-selected: color-mix(in oklab, var(--hx-agent) 15%, transparent);
+  --hx-line: #262626;
+  --hx-line-strong: #3a3a3a;
+
+  --hx-ink: #ededed;
+  --hx-muted: #a6a6a6;
+  --hx-subtle: #8c8c8c;
+  --hx-faint: #5c5c5c;
+  --hx-invert: #141414;
+
+  --hx-good: #45c47c;
+  --hx-warn: #e6a93d;
+  --hx-bad: #f4776b;
+  --hx-info: #7aa9ff;
+  --hx-review: #ab98f7;
+
+  --hx-agent: #6ea8ff;
+  --hx-agent-ink: #0d1626;
+
+  --hx-shadow-control:
+    0 0 0 1px rgb(0 0 0 / 0.45), inset 0 0 0 1px rgb(255 255 255 / 0.075), inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --hx-shadow-layer:
+    0 0 0 1px rgb(0 0 0 / 0.55), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 16px 36px -8px rgb(0 0 0 / 0.65);
+  --hx-shadow-panel:
+    0 0 0 1px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 28px 72px -12px rgb(0 0 0 / 0.75);
+  --hx-scrim: rgb(0 0 0 / 0.5);
+}
+
+:root.dark[data-accent="teal"] {
+  --hx-agent: #4bcdb8;
+  --hx-agent-ink: #06201c;
+}
+
+/* ObsidianUI Dashboard Shell, on HELIX tokens. On the root, because dialogs and the sign-in page use its parts too. */
+:root {
+  --obsidian-dashboard-shell-background: var(--hx-surface);
+  --obsidian-dashboard-shell-sidebar: var(--hx-canvas);
+  --obsidian-dashboard-shell-panel: var(--hx-canvas);
+  --obsidian-dashboard-shell-control: var(--hx-raised);
+  --obsidian-dashboard-shell-muted: var(--hx-active);
+  --obsidian-dashboard-shell-muted-hover: var(--hx-active);
+  --obsidian-dashboard-shell-border: var(--hx-line);
+  --obsidian-dashboard-shell-border-strong: var(--hx-line-strong);
+  --obsidian-dashboard-shell-foreground: var(--hx-ink);
+  --obsidian-dashboard-shell-text-muted: var(--hx-muted);
+  --obsidian-dashboard-shell-text-subtle: var(--hx-subtle);
+  --obsidian-dashboard-shell-icon: var(--hx-muted);
+  --obsidian-dashboard-shell-hover: var(--hx-hover);
+  /* Primary buttons are ink. The accent is reserved for agents. */
+  --obsidian-dashboard-shell-accent: var(--hx-ink);
+  --obsidian-dashboard-shell-accent-hover: color-mix(in oklab, var(--hx-ink) 86%, var(--hx-surface));
+  --obsidian-dashboard-shell-accent-foreground: var(--hx-invert);
+  /* Not "none": that is not valid in a list of shadows, and takes the focus ring with it. */
+  --obsidian-dashboard-shell-accent-shadow: 0 0 #0000;
+  --obsidian-dashboard-shell-success: var(--hx-good);
+  --obsidian-dashboard-shell-warning: var(--hx-warn);
+  --obsidian-dashboard-shell-danger: var(--hx-bad);
+  --obsidian-dashboard-shell-danger-solid: #c4281c;
+  --obsidian-dashboard-shell-danger-solid-hover: #ab2016;
+  --obsidian-dashboard-shell-ring: var(--hx-agent);
+  --obsidian-dashboard-shell-control-shadow: var(--hx-shadow-control);
+  --obsidian-dashboard-shell-menu: var(--hx-raised);
+  --obsidian-dashboard-shell-menu-highlight: var(--hx-active);
+  --obsidian-dashboard-shell-menu-shadow: var(--hx-shadow-layer);
+}
+
+/* ObsidianUI Analytics Dashboard, on the same tokens and the same type scale as the shell around it. */
+.obsidian-analytics-dashboard {
+  --ad-stage: transparent;
+  --ad-main: transparent;
+  --ad-surface: var(--hx-raised);
+  --ad-overlay: var(--hx-ink);
+  --ad-composer: var(--hx-sunken);
+  --ad-composer-focus: var(--hx-sunken);
+  --text: var(--hx-ink);
+  --text-2: var(--hx-muted);
+  --text-3: var(--hx-subtle);
+  --fill-1: var(--hx-hover);
+  --fill-2: var(--hx-active);
+  --ring: 0 0 0 1px var(--hx-line);
+  --ring-strong: 0 0 0 1px var(--hx-line-strong);
+  --accent: var(--hx-agent);
+  --orange: var(--hx-warn);
+  --purple: var(--hx-review);
+  --green: var(--hx-good);
+  --add-fg: var(--hx-good);
+  --add-bg: color-mix(in oklab, var(--hx-good) 12%, transparent);
+  --del-fg: var(--hx-bad);
+  --del-bg: color-mix(in oklab, var(--hx-bad) 12%, transparent);
+  --merged: var(--hx-review);
+  --review: var(--hx-warn);
+  --open: var(--hx-good);
+  --bad: var(--hx-bad);
+  --star: var(--hx-warn);
+  /* Entrances play once, quickly. Opening the page again from the keyboard should not feel like a presentation. */
+  --enter-base: 0ms;
+  --enter-step: 18ms;
+}
+:root:not(.dark) .obsidian-analytics-dashboard {
+  --ad-ink: 23 23 23;
+}
+:root.dark .obsidian-analytics-dashboard {
+  --ad-ink: 237 237 237;
+}
+
+/* Syntax colours: a few quiet hues, so added and removed lines stay the loudest thing in a diff. */
+:root {
+  --hx-code-foreground: var(--hx-ink);
+  --hx-code-background: transparent;
+  --hx-code-token-comment: var(--hx-subtle);
+  --hx-code-token-punctuation: var(--hx-muted);
+  --hx-code-token-keyword: #8a3ab0;
+  --hx-code-token-string: #21703f;
+  --hx-code-token-string-expression: #21703f;
+  --hx-code-token-constant: #1d5bb8;
+  --hx-code-token-function: #1f56a8;
+  --hx-code-token-parameter: #7a4a00;
+  --hx-code-token-link: #1f56a8;
+}
+:root.dark {
+  --hx-code-token-keyword: #cf9ff0;
+  --hx-code-token-string: #93cf9f;
+  --hx-code-token-string-expression: #93cf9f;
+  --hx-code-token-constant: #92bdfb;
+  --hx-code-token-function: #a9c7f5;
+  --hx-code-token-parameter: #e0b888;
+  --hx-code-token-link: #92bdfb;
+}
+
+/* Text people and agents write: descriptions, comments, documents. The editor uses it too, so nothing moves on edit. */
+.hx-prose {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+/* Each paragraph reads in its own direction, so an Arabic sentence with a Latin product name keeps its order. */
+.hx-prose :is(p, li, h1, h2, h3, h4, h5, h6, td, th) {
+  unicode-bidi: plaintext;
+}
+.hx-prose > :first-child {
+  margin-top: 0;
+}
+.hx-prose > :last-child {
+  margin-bottom: 0;
+}
+.hx-prose :is(p, ul, ol, blockquote) {
+  margin: 0.55em 0;
+}
+.hx-prose :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.35em 0 0.45em;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.hx-prose :is(h1, [data-depth="1"]) {
+  font-size: 1.35em;
+}
+.hx-prose :is(h2, [data-depth="2"]) {
+  font-size: 1.17em;
+}
+.hx-prose :is(ul, ol) {
+  padding-inline-start: 1.5em;
+}
+.hx-prose ul {
+  list-style: disc;
+}
+.hx-prose ol {
+  list-style: decimal;
+}
+.hx-prose li::marker {
+  color: var(--hx-subtle);
+}
+.hx-prose li {
+  margin: 0.2em 0;
+}
+.hx-prose li > :is(ul, ol, p) {
+  margin: 0.2em 0;
+}
+.hx-prose li[data-task],
+.hx-prose ul[data-type="taskList"] > li {
+  display: flex;
+  gap: 0.55em;
+  margin-inline-start: -1.5em;
+  list-style: none;
+}
+.hx-prose ul[data-type="taskList"] > li > div {
+  min-width: 0;
+  flex: 1;
+}
+/* The text of a task starts on the line of its box. */
+.hx-prose li:is([data-task], [data-checked]) > div > :first-child {
+  margin-top: 0;
+}
+.hx-prose li:is([data-task], [data-checked]) > div > :last-child {
+  margin-bottom: 0;
+}
+/* 14 pixels high, in the middle of a line that is 1.6 times the text. */
+.hx-prose li[data-task] > :first-child,
+.hx-prose ul[data-type="taskList"] > li > label {
+  flex: none;
+  height: 14px;
+  margin-top: calc((1.6em - 14px) / 2);
+}
+/* The editor brings its own checkbox. It looks like the one people read with, in ui/basics.tsx. */
+.hx-prose ul[data-type="taskList"] > li > label > input {
+  position: relative;
+  display: grid;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  appearance: none;
+  place-items: center;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1.25px var(--hx-faint);
+  cursor: pointer;
+}
+.hx-prose ul[data-type="taskList"] > li > label > input:hover {
+  box-shadow: inset 0 0 0 1.25px var(--hx-muted);
+}
+.hx-prose ul[data-type="taskList"] > li > label > input::after {
+  position: absolute;
+  inset: -8px;
+  content: "";
+}
+.hx-prose ul[data-type="taskList"] > li > label > input:checked {
+  background: var(--hx-ink);
+  box-shadow: inset 0 0 0 1.25px var(--hx-ink);
+}
+.hx-prose ul[data-type="taskList"] > li > label > input:checked::before {
+  width: 8px;
+  height: 7px;
+  background: var(--hx-invert);
+  clip-path: polygon(14% 44%, 0 60%, 38% 100%, 100% 18%, 85% 2%, 37% 68%);
+  content: "";
+}
+@media (forced-colors: active) {
+  .hx-prose ul[data-type="taskList"] > li > label > input {
+    appearance: auto;
+  }
+}
+.hx-prose li:is([data-task="done"], [data-checked="true"]) > div {
+  color: var(--hx-subtle);
+}
+.hx-prose blockquote {
+  padding-left: 1em;
+  color: var(--hx-muted);
+  box-shadow: inset 1px 0 0 var(--hx-line-strong);
+}
+.hx-prose a:not([data-obj]) {
+  text-decoration: underline;
+  text-decoration-color: var(--hx-line-strong);
+  text-underline-offset: 3px;
+}
+.hx-prose a:not([data-obj]):hover {
+  text-decoration-color: currentColor;
+}
+.hx-prose :not(pre) > code {
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--hx-active);
+  font-family: var(--font-jetbrains-mono), ui-monospace, "Cascadia Mono", monospace;
+  font-size: 0.9em;
+}
+.hx-prose pre:not(.hx-scroll) {
+  margin: 0.6em 0;
+  padding: 12px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--hx-sunken);
+  box-shadow: inset 0 0 0 1px var(--hx-line);
+  font-family: var(--font-jetbrains-mono), ui-monospace, "Cascadia Mono", monospace;
+  font-size: 12px;
+}
+.hx-prose hr {
+  margin: 1.2em 0;
+  border: 0;
+  border-top: 1px solid var(--hx-line);
+}
+.hx-prose table {
+  border-collapse: collapse;
+  font-size: 0.95em;
+}
+.hx-prose :is(th, td) {
+  min-width: 4em;
+  padding: 0.35em 0.7em;
+  border: 1px solid var(--hx-line);
+  text-align: left;
+  vertical-align: top;
+}
+.hx-prose th {
+  background: var(--hx-sunken);
+  font-weight: 600;
+}
+.hx-mention {
+  padding: 0 0.25em;
+  border-radius: 4px;
+  background: var(--hx-active);
+  font-weight: 500;
+}
+/* In a conversation the words matter more, and there are many of them. */
+.hx-compact-pictures {
+  --hx-picture-height: 300px;
+  --hx-picture-width: 480px;
+}
+/* A file in the middle of a sentence. */
+.hx-file {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0 0.4em;
+  border-radius: 5px;
+  background: var(--hx-active);
+  font-weight: 500;
+  vertical-align: bottom;
+}
+.hx-file svg {
+  width: 0.9em;
+  height: 0.9em;
+  flex-shrink: 0;
+  color: var(--hx-muted);
+}
+.hx-prose a.hx-file {
+  text-decoration: none;
+}
+.hx-prose a.hx-file:hover {
+  box-shadow: inset 0 0 0 1px var(--hx-line-strong);
+}
+.hx-editor img {
+  display: inline-block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 420px;
+  border-radius: 8px;
+  box-shadow: var(--hx-shadow-control);
+  vertical-align: bottom;
+}
+/* Several pictures in a row are as large as they are when the text is read. */
+.hx-editor p:has(> img ~ img) > img {
+  height: 160px;
+  max-width: 320px;
+  margin: 0 8px 8px 0;
+  object-fit: cover;
+  object-position: top;
+}
+.hx-editor p:has(> img ~ img) > br:not(.ProseMirror-trailingBreak) {
+  display: none;
+}
+/* Where a file will be once it is stored. */
+.hx-upload {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  margin: 2px 0;
+  vertical-align: bottom;
+}
+.hx-upload > img {
+  opacity: 0.45;
+}
+.hx-upload-label {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.15em 0.6em;
+  overflow: hidden;
+  border-radius: 6px;
+  background:
+    linear-gradient(var(--hx-line-strong) 0 0) 0 100% / calc(var(--part, 0) * 100%) 2px no-repeat var(--hx-raised);
+  box-shadow: var(--hx-shadow-control);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.hx-upload > img + .hx-upload-label {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+}
+.hx-upload button {
+  color: var(--hx-muted);
+  cursor: pointer;
+}
+.hx-upload button:hover {
+  color: var(--hx-ink);
+}
+.hx-editor .is-editor-empty:first-child::before {
+  float: left;
+  height: 0;
+  color: var(--hx-subtle);
+  content: attr(data-placeholder);
+  pointer-events: none;
+}
+.hx-editor .ProseMirror-selectednode {
+  outline: 2px solid var(--hx-agent);
+  outline-offset: 1px;
+}
+.hx-editor .suggestion {
+  border-radius: 4px;
+  background: var(--hx-active);
+}
+
+/* A row of tabs scrolls sideways on narrow screens; the cut-off tab shows that there is more. */
+.hx-no-scrollbar {
+  scrollbar-width: none;
+}

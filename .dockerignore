@@ -1,0 +1,16 @@
+**/node_modules
+**/dist
+**/out
+**/.next
+**/.turbo
+**/.helix
+**/.env
+**/.env.*
+.git
+.gate
+.claude
+docs
+e2e/test-results
+e2e/playwright-report
+.shots
+**/.auth

@@ -1,0 +1,34 @@
+{
+  "name": "@helix/widget",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "description": "Embeddable HELIX feedback widget and browser SDK.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "index.d.ts"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "prepack": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@helix/contracts": "workspace:*",
+    "@rrweb/record": "^2.4.2",
+    "@types/node": "catalog:",
+    "esbuild": "catalog:",
+    "fflate": "catalog:",
+    "happy-dom": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

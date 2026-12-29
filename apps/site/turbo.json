@@ -1,0 +1,16 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/docs/**",
+        "$TURBO_ROOT$/apps/runner/README.md",
+        "$TURBO_ROOT$/packages/widget/README.md",
+        "$TURBO_ROOT$/brand/**"
+      ],
+      "env": ["SITE_URL"]
+    }
+  }
+}

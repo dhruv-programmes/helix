@@ -1,0 +1,21 @@
+{
+  "name": "@helix/site",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The public pages of HELIX: what it is, its documentation, and what search engines and agents read.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve",
+    "test": "node build.mjs && node --test test/*.test.mjs",
+    "art": "node art/render.mjs",
+    "shots": "node art/shots.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@playwright/test": "catalog:",
+    "marked": "^17.0.6",
+    "sharp": "^0.35.6"
+  }
+}

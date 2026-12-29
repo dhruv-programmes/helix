@@ -1,0 +1,49 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@helix/api",
+        "exec",
+        "tsx",
+        "src/main.ts"
+      ],
+      "port": 4000
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@helix/web",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/demo.mjs"
+      ],
+      "port": 4001
+    },
+    {
+      "name": "demo-dev",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/demo.mjs",
+        "--port",
+        "4002",
+        "--data",
+        ".helix/demo-dev",
+        "--web",
+        "http://localhost:3000"
+      ],
+      "port": 4002
+    }
+  ]
+}

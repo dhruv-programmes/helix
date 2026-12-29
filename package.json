@@ -1,0 +1,55 @@
+{
+  "name": "helix",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open-source, self-hosted workspace for customer feedback, bug tracking and coding agents you supervise.",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Dhruv",
+    "url": "https://github.com/dhruv-programmes"
+  },
+  "homepage": "https://dhruv-programmes.github.io/helix/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dhruv-programmes/helix.git"
+  },
+  "bugs": "https://github.com/dhruv-programmes/helix/issues",
+  "keywords": [
+    "bug-tracker",
+    "feedback",
+    "issue-tracker",
+    "coding-agents",
+    "self-hosted",
+    "mcp"
+  ],
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=22.12",
+    "pnpm": ">=10"
+  },
+  "scripts": {
+    "preinstall": "node scripts/only-pnpm.mjs",
+    "dev": "turbo run dev --env-mode=loose --filter=@helix/api --filter=@helix/web",
+    "build": "turbo run build",
+    "start": "pnpm --filter @helix/api start",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "db:generate": "pnpm --filter @helix/db generate",
+    "db:migrate": "pnpm --filter @helix/api migrate",
+    "seed": "pnpm --filter @helix/api seed",
+    "reset-password": "pnpm --filter @helix/api reset-password",
+    "demo": "node scripts/demo.mjs",
+    "e2e": "pnpm --filter @helix/e2e test",
+    "perf": "pnpm --filter @helix/e2e perf",
+    "gate": "node scripts/gate.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "@types/node": "catalog:",
+    "turbo": "catalog:",
+    "typescript": "catalog:"
+  }
+}

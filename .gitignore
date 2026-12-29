@@ -1,0 +1,26 @@
+node_modules/
+.pnpm-store/
+dist/
+out/
+.next/
+.turbo/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.env
+.env.*
+!.env.example
+.helix/
+.gate/
+playwright-report/
+test-results/
+e2e/.auth/
+.impeccable/
+.taste-skill/
+# Installed skills are restored from skills-lock.json with: pnpm dlx skills install
+.claude/skills/*
+# Retired upstream, so it cannot be restored from the lockfile.
+!.claude/skills/high-end-visual-design/
+.claude/settings.local.json
+.shots/
+.vitest/

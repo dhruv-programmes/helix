@@ -1,0 +1,48 @@
+name: Something is broken
+description: HELIX does something it should not, or does not do something it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Also say what you expected. Leave out passwords, tokens and customer data.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+      placeholder: |
+        1. Open an issue
+        2. Press ...
+    validations: { required: true }
+  - type: dropdown
+    id: part
+    attributes:
+      label: Where?
+      options:
+        [
+          Web app,
+          Server or API,
+          Runner or an agent,
+          Feedback widget,
+          MCP server,
+          Installing or upgrading,
+          Documentation,
+        ]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Under Settings, About HELIX, or `git rev-parse HEAD`.
+  - type: input
+    id: setup
+    attributes:
+      label: How do you run it?
+      placeholder: Docker on Ubuntu 24.04, Firefox 146
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      render: text

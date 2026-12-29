@@ -1,0 +1,84 @@
+/*
+ * What rrweb draws around the recorded page. Its own style sheet is not used: these are the few rules that matter, and
+ * the pointer keeps its size however small the page is shown. Its class names are matched as attributes, because names
+ * written as classes are renamed in this file.
+ */
+.page {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  background: #fff;
+  color-scheme: light;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  user-select: none;
+}
+.page [class~="replayer-wrapper"] {
+  position: relative;
+}
+.page iframe {
+  display: block;
+  border: 0;
+  background: #fff;
+}
+.page [class~="replayer-mouse"] {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  transform: scale(calc(1 / var(--replay-scale)));
+  transform-origin: 0 0;
+  transition:
+    left 50ms linear,
+    top 50ms linear;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 1.5 16.2 10l-5.7 1.3-3 5.4z' fill='%23171717' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
+    0 0 / contain no-repeat;
+}
+/* Until the visitor moves it, nobody knows where the pointer is. */
+.page [class~="replayer-mouse"]:not([style*="left"]) {
+  visibility: hidden;
+}
+/* A ring where the visitor clicked. */
+.page [class~="replayer-mouse"]::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  left: -8px;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #1f63d6;
+  border-radius: 50%;
+  opacity: 0;
+}
+.page [class~="replayer-mouse"][class~="active"]::after {
+  animation: ring 420ms ease-out;
+}
+@keyframes ring {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  60% {
+    opacity: 0.9;
+  }
+}
+/* A finger instead of an arrow. Without a position there is nothing to point at. */
+.page [class~="replayer-mouse"][class~="touch-device"] {
+  width: 26px;
+  height: 26px;
+  margin: calc(-13px / var(--replay-scale)) 0 0 calc(-13px / var(--replay-scale));
+  border: 2px solid #1f63d6;
+  border-radius: 50%;
+  background: rgb(31 99 214 / 0.22);
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+.page [class~="replayer-mouse"][class~="touch-device"]::after {
+  display: none;
+}
+.page [class~="replayer-mouse"][class~="touch-device"][class~="touch-active"] {
+  opacity: 1;
+}
+.page [class~="replayer-mouse-tail"] {
+  display: none;
+}

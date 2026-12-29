@@ -1,0 +1,133 @@
+{
+  "skills": {
+    "agent-browser": {
+      "commit": "335ab46ba904ae5f899f7024edbcd93d2464e705",
+      "computedHash": "36cf8ad2cbff53497cd8d3033903cd1f4221f89d26c1c975a7fef01a2e630172",
+      "installMode": "copy",
+      "skillPath": "skills/agent-browser/SKILL.md",
+      "source": "vercel-labs/agent-browser",
+      "sourceType": "github"
+    },
+    "canvas-design": {
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "computedHash": "1866477474e694f562261008bb6a817e53f027b6347b062fbd1e2ee2eb83f20d",
+      "installMode": "copy",
+      "skillPath": "skills/canvas-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "code-review-and-quality": {
+      "commit": "b3dd7adf7da9200bbc81c4e300905e9e932d538c",
+      "computedHash": "7390f54e934c5e7078c737c5ba02c2643f1c43d9b811fa3f6a984cb20646b840",
+      "installMode": "copy",
+      "skillPath": "skills/code-review-and-quality/SKILL.md",
+      "source": "afonsoft/skills",
+      "sourceType": "github"
+    },
+    "code-review-pro": {
+      "commit": "57e9c62bc97c0e941c79811f2a460bcb109bfa72",
+      "computedHash": "55e12e650c8d64becae42681d45b77a496ea390586454a8275da22da1c997e6b",
+      "installMode": "copy",
+      "skillPath": "code-review-pro/SKILL.md",
+      "source": "OneWave-AI/claude-skills",
+      "sourceType": "github"
+    },
+    "design-taste-frontend": {
+      "commit": "bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb",
+      "computedHash": "885144af31d84c86a175239f5afed5a1873440fb5238efd2c8ea100b48f9d445",
+      "installMode": "copy",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github"
+    },
+    "emil-design-eng": {
+      "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+      "computedHash": "04a0079d8c7ffa2223872da7ec4422608ceefa5e07b714355ed9b7000c028b3d",
+      "installMode": "copy",
+      "skillPath": "skills/emil-design-eng/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "extract-design-system": {
+      "commit": "1873741ba8dea755e35e6e15134f7918cd58e036",
+      "computedHash": "fcc959a17cec8bd719b97bad240a6a5eaf8660700d4876a4392e4199497d3012",
+      "installMode": "copy",
+      "skillPath": "skills/extract-design-system/SKILL.md",
+      "source": "arvindrk/extract-design-system",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "installMode": "copy",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "impeccable": {
+      "commit": "dfc1d237aa85aace4f0a0b5d3dfd14a41626803a",
+      "computedHash": "f34f224228e2b70c9d32ea14a2ccf90363811e55936fe1f43e7b6d81b966023e",
+      "installMode": "copy",
+      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "source": "pbakaus/impeccable",
+      "sourceType": "github"
+    },
+    "mcp-builder": {
+      "commit": "c511c77b6e4860bc076e5c5b3ac55c51030d602d",
+      "computedHash": "90587cb283d1d2c25502d34f17ab252eb707e10447d43b4a6c3b0407e9f06bd4",
+      "installMode": "copy",
+      "skillPath": "mcp-builder/skills/mcp-builder/SKILL.md",
+      "source": "composio-community/awesome-claude-plugins",
+      "sourceType": "github"
+    },
+    "mcp-server-patterns": {
+      "commit": "88e768f5966094ce7ee163d205ce61c0a566ae31",
+      "computedHash": "7e2d81fd8515cc6a9dc1e8cafee476fcee4361d0922e1336a3d14ba655f694d5",
+      "installMode": "copy",
+      "skillPath": "skills/mcp-server-patterns/SKILL.md",
+      "source": "affaan-m/ECC",
+      "sourceType": "github"
+    },
+    "playwright-pro": {
+      "commit": "7fa68b67d82e9ae4fb3fcef22f9a70fa043a11f4",
+      "computedHash": "87f04f720dc93b518333fe56d7b3c1ef40263b5a37507ca3f7a1d81c973011ac",
+      "installMode": "copy",
+      "skillPath": "skills/engineering-workflow-automation/playwright-pro/SKILL.md",
+      "source": "seaworld008/Commonly-used-high-value-skills",
+      "sourceType": "github"
+    },
+    "sleek-design-mobile-apps": {
+      "commit": "fd46bd2eaf28707c339eda1f6b832a12b2b63e5a",
+      "computedHash": "2af677afd3763c6291f1cca82f0d2641be0e190763fba710e1769d7186f16614",
+      "installMode": "copy",
+      "skillPath": "skills/design-mobile-apps/SKILL.md",
+      "source": "sleekdotdesign/agent-skills",
+      "sourceType": "github"
+    },
+    "ui-ux-pro-max": {
+      "commit": "ff766afaf358fc23462bc1c59a0a94839bfcdee4",
+      "computedHash": "b36b619d5c1c8f445a7b82d76871a673e8a7062810d75e750583d2bae9c08b38",
+      "installMode": "copy",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    },
+    "vercel-composition-patterns": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "b65525acaa709f7565aefd21d5def822cb4169cb1e78cd0e4fef630f084ff088",
+      "installMode": "copy",
+      "skillPath": "skills/composition-patterns/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "installMode": "copy",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

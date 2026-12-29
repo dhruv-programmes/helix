@@ -1,0 +1,25 @@
+/** Texts of the screenshot editor. They load with it, and `init({ strings })` replaces them too. */
+export const EDITOR_STRINGS = {
+  editorTitle: "Mark up the screenshot",
+  editorTools: "Tools",
+  toolArrow: "Arrow",
+  toolBox: "Box",
+  toolPen: "Draw",
+  toolText: "Text",
+  toolRedact: "Black out",
+  toolCrop: "Crop",
+  colors: "Colour",
+  red: "Red",
+  yellow: "Yellow",
+  blue: "Blue",
+  black: "Black",
+  white: "White",
+  undo: "Undo",
+  redo: "Redo",
+  editorCancel: "Cancel",
+  editorDone: "Use screenshot",
+  editorCanvas: "Screenshot. Use the arrow keys to move the pointer, and Enter to start and finish a mark.",
+  textInput: "Text to add",
+  editorFailed: "The screenshot could not be saved. Crop it to a smaller part and try again.",
+};
+export type EditorStrings = typeof EDITOR_STRINGS;

@@ -1,0 +1,9 @@
+{"type":"system","subtype":"init","session_id":"c-1","model":"auto"}
+{"type":"user","session_id":"c-1","message":{"role":"user","content":[{"type":"text","text":"The prompt"}]}}
+{"type":"thinking","subtype":"delta","session_id":"c-1","text":"hm"}
+{"type":"assistant","session_id":"c-1","message":{"role":"assistant","content":[{"type":"text","text":"Looking."}]}}
+{"type":"tool_call","subtype":"started","call_id":"k1","session_id":"c-1","tool_call":{"shellToolCall":{"args":{"command":"pnpm test","toolCallId":"k1"}}}}
+{"type":"tool_call","subtype":"completed","call_id":"k1","session_id":"c-1","tool_call":{"shellToolCall":{"args":{"command":"pnpm test"},"result":{"failure":{"exitCode":1,"stdout":"1 failed","stderr":""}}}}}
+{"type":"tool_call","subtype":"started","call_id":"k2","session_id":"c-1","tool_call":{"editToolCall":{"args":{"path":"$WORKDIR/src/cart.ts"}}}}
+{"type":"tool_call","subtype":"completed","call_id":"k2","session_id":"c-1","tool_call":{"editToolCall":{"args":{"path":"$WORKDIR/src/cart.ts"},"result":{"success":{"linesAdded":1}}}}}
+{"type":"result","subtype":"success","is_error":false,"result":"Done.","session_id":"c-1","usage":{"inputTokens":500,"outputTokens":30,"cacheReadTokens":100,"cacheWriteTokens":0}}

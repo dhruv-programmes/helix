@@ -1,0 +1,37 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "files": {
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/out",
+      "!**/.next",
+      "!**/.turbo",
+      "!**/node_modules",
+      "!.claude",
+      "!.gate",
+      "!.helix",
+      "!**/migrations",
+      "!**/playwright-report",
+      "!**/test-results",
+      "!skills-lock.json",
+      "!.shots",
+      "!e2e/.auth",
+      "!**/*.md",
+      "!**/*.yaml",
+      "!pnpm-lock.yaml"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "javascript": { "formatter": { "quoteStyle": "double", "semicolons": "always" } },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "performance": { "noImgElement": "off" },
+      "correctness": { "noUnusedImports": "error", "noUnusedVariables": "warn", "useExhaustiveDependencies": "warn" },
+      "style": { "noNonNullAssertion": "off", "useImportType": "error" },
+      "suspicious": { "noExplicitAny": "warn", "noArrayIndexKey": "off" }
+    }
+  }
+}

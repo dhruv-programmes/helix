@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your basket - Fernhill Pottery</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ground: light-dark(#eef1ec, #171b18);
+        --sheet: light-dark(#fbfcfa, #202622);
+        --ink: light-dark(#1f2a24, #e6ece7);
+        --quiet: light-dark(#56645b, #9daba2);
+        --line: light-dark(#d3dbd3, #37413a);
+        --glaze: light-dark(#2f6b52, #7cc3a2);
+        --on-glaze: light-dark(#ffffff, #10201a);
+        --clay: #b8694a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--ground);
+        color: var(--ink);
+        font: 1rem/1.5 Charter, "Bitstream Charter", "Sitka Text", Cambria, serif;
+      }
+      header,
+      main,
+      footer {
+        max-width: 60rem;
+        margin: 0 auto;
+        padding: 1.25rem;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.5rem;
+        align-items: baseline;
+      }
+      header strong {
+        font-size: 1.25rem;
+        margin-inline-end: auto;
+      }
+      a {
+        color: var(--glaze);
+      }
+      main {
+        display: grid;
+        gap: 1.25rem;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        align-items: start;
+      }
+      @media (max-width: 44rem) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      h1 {
+        grid-column: 1 / -1;
+        margin: 1rem 0 0;
+        font-size: clamp(1.75rem, 5vw, 2.5rem);
+        font-weight: 500;
+        line-height: 1.15;
+        text-wrap: balance;
+      }
+      h2 {
+        margin: 0 0 1rem;
+        font-size: 1.125rem;
+      }
+      section {
+        background: var(--sheet);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 1.25rem;
+      }
+      .item {
+        display: grid;
+        grid-template-columns: 6rem 1fr auto;
+        gap: 1rem;
+        align-items: center;
+      }
+      .item + .item {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--line);
+      }
+      .item svg {
+        width: 100%;
+        height: auto;
+      }
+      .item p {
+        margin: 0;
+        color: var(--quiet);
+      }
+      output,
+      .price {
+        font-variant-numeric: tabular-nums;
+      }
+      label {
+        display: block;
+        margin-bottom: 1rem;
+      }
+      input {
+        display: block;
+        width: 100%;
+        min-height: 2.75rem;
+        margin-top: 0.25rem;
+        padding: 0 0.75rem;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: var(--ground);
+        color: inherit;
+        font: inherit;
+      }
+      button {
+        min-height: 2.75rem;
+        padding: 0 1.25rem;
+        border: 0;
+        border-radius: 4px;
+        background: var(--glaze);
+        color: var(--on-glaze);
+        font: inherit;
+        cursor: pointer;
+      }
+      button.plain {
+        background: none;
+        color: var(--glaze);
+        text-decoration: underline;
+      }
+      :focus-visible {
+        outline: 2px solid var(--glaze);
+        outline-offset: 2px;
+      }
+      #setup {
+        grid-column: 1 / -1;
+        border-color: var(--clay);
+      }
+      footer {
+        padding-bottom: 6rem;
+        color: var(--quiet);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>Fernhill Pottery</strong>
+      <a href="#mugs">Mugs</a>
+      <a href="#bowls">Bowls</a>
+      <span>Signed in as <span data-helix-mask>Ann Lee</span></span>
+    </header>
+
+    <main>
+      <h1>Your basket</h1>
+
+      <section id="setup" hidden>
+        <h2>Connect this page to your HELIX</h2>
+        <p id="setup-reason">Create an application in HELIX and copy its public key.</p>
+        <form method="get">
+          <label>Public key <input name="key" placeholder="hlx_pub_…" autocomplete="off" required /></label>
+          <label>Address of HELIX on this computer <input name="host" type="url" value="http://localhost:4000" required /></label>
+          <button type="submit">Show the widget</button>
+        </form>
+      </section>
+
+      <section>
+        <div class="item">
+          <svg viewBox="0 0 96 80" role="img" aria-label="A green mug">
+            <path d="M66 28h8a11 11 0 0 1 0 26h-9" fill="none" stroke="#3f7f63" stroke-width="6" />
+            <path d="M20 16h48l-4 50a5 5 0 0 1-5 4H29a5 5 0 0 1-5-4Z" fill="#3f7f63" />
+            <path d="M22.5 48h43l-1.5 18a5 5 0 0 1-5 4H29a5 5 0 0 1-5-4Z" fill="#b8694a" />
+          </svg>
+          <div>
+            <strong>Moss mug</strong>
+            <p>350 ml, dishwasher safe</p>
+          </div>
+          <span class="price">€24.00</span>
+        </div>
+        <div class="item">
+          <svg viewBox="0 0 96 80" role="img" aria-label="A wide clay bowl">
+            <path d="M10 30h76c0 22-16 36-28 38H38C26 66 10 52 10 30Z" fill="#b8694a" />
+            <path d="M10 30h76c0 6-1 11-3 15H13c-2-4-3-9-3-15Z" fill="#dfe6dc" />
+          </svg>
+          <div>
+            <strong>Salt bowl</strong>
+            <p>22 cm, for two</p>
+          </div>
+          <span class="price">€38.00</span>
+        </div>
+      </section>
+
+      <section>
+        <h2>Payment</h2>
+        <form id="payment">
+          <label>Name on card <input name="holder" autocomplete="cc-name" /></label>
+          <label>Card number <input name="number" autocomplete="cc-number" inputmode="numeric" placeholder="Type anything" /></label>
+          <p>Total <output id="total" class="price">€62.00</output></p>
+          <!-- Broken on purpose: it logs a warning, makes a request that fails, and then throws. -->
+          <button id="pay" type="submit">Pay now</button>
+          <button id="report" class="plain" type="button">Report a problem</button>
+        </form>
+      </section>
+    </main>
+
+    <footer>A demo shop for the HELIX widget. "Pay now" is broken on purpose, and nothing here is for sale.</footer>
+
+    <script>
+      // Calls made before the widget has loaded are kept and run later.
+      window.Helix = window.Helix || [];
+
+      const basket = { items: 2, total: 62 };
+
+      document.getElementById("payment").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        console.warn("No delivery method chosen, using the default", basket);
+        // There is no such address. Opened as a file, the request does not even get an answer.
+        const answer = await fetch("/api/checkout?basket=b_81&token=not-for-anyone", { method: "POST" }).catch((e) => e);
+        console.error("Checkout failed", answer.status ?? answer.message);
+        // The bug: nothing ever sets basket.delivery.
+        document.getElementById("total").value = `€${basket.total + basket.delivery.price}`;
+      });
+      document.getElementById("report").addEventListener("click", () => {
+        window.Helix.push(["open", { kind: "bug", message: "I cannot pay for my basket. " }]);
+      });
+
+      const settings = new URLSearchParams(location.search);
+      const key = settings.get("key");
+      const host = settings.get("host");
+
+      /** The address comes from the link that opened this page, so only code from this computer may be loaded. */
+      function isLocal(address) {
+        try {
+          const { protocol, hostname } = new URL(address);
+          return /^https?:$/.test(protocol) && /^(localhost|.+\.localhost|127\.0\.0\.1|\[::1\])$/.test(hostname);
+        } catch {
+          return false;
+        }
+      }
+      function askForSettings(reason) {
+        document.getElementById("setup").hidden = false;
+        if (reason) document.getElementById("setup-reason").textContent = reason;
+      }
+
+      if (!key || !host) askForSettings();
+      else if (!isLocal(host)) askForSettings("This demo only loads the widget from a HELIX on this computer.");
+      else {
+        const script = document.createElement("script");
+        script.src = new URL("/widget/widget.js", host).href;
+        script.async = true;
+        script.dataset.key = key;
+        script.dataset.environment = "demo";
+        script.dataset.release = "1.0.0";
+        script.dataset.userId = "customer_81";
+        script.dataset.userName = "Ann Lee";
+        script.onerror = () => askForSettings(`Nothing answered at ${host}. Start HELIX there and reload this page.`);
+        document.head.append(script);
+        window.Helix.push(["addContext", { basket: "b_81", items: basket.items }]);
+      }
+    </script>
+  </body>
+</html>

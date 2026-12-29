@@ -1,0 +1,198 @@
+/* Written by icons.mjs. */
+.hx-mark-20 {
+  width: 20px;
+  height: 20px;
+  background: center / 100% 100% no-repeat;
+}
+.hx-mark-32 {
+  width: 32px;
+  height: 32px;
+  background: center / 100% 100% no-repeat;
+}
+.hx-mark-48 {
+  width: 48px;
+  height: 48px;
+  background: center / 100% 100% no-repeat;
+}
+.hx-mark-72 {
+  width: 72px;
+  height: 72px;
+  background: center / 100% 100% no-repeat;
+}
+.hx-author {
+  width: 56px;
+  height: 56px;
+  background: center / 100% 100% no-repeat;
+}
+.hx-mark-20 {
+  background-image: url("./mark/light-20.webp");
+}
+.dark .hx-mark-20 {
+  background-image: url("./mark/dark-20.webp");
+}
+.hx-mark-32 {
+  background-image: url("./mark/light-32.webp");
+}
+.dark .hx-mark-32 {
+  background-image: url("./mark/dark-32.webp");
+}
+.hx-mark-48 {
+  background-image: url("./mark/light-48.webp");
+}
+.dark .hx-mark-48 {
+  background-image: url("./mark/dark-48.webp");
+}
+.hx-mark-72 {
+  background-image: url("./mark/light-72.webp");
+}
+.dark .hx-mark-72 {
+  background-image: url("./mark/dark-72.webp");
+}
+.hx-author {
+  background-image: url("./mark/author-56.webp");
+}
+@media (min-resolution: 1.01dppx) {
+  .hx-mark-20 {
+    background-image: url("./mark/light-25.webp");
+  }
+  .dark .hx-mark-20 {
+    background-image: url("./mark/dark-25.webp");
+  }
+  .hx-mark-32 {
+    background-image: url("./mark/light-40.webp");
+  }
+  .dark .hx-mark-32 {
+    background-image: url("./mark/dark-40.webp");
+  }
+  .hx-mark-48 {
+    background-image: url("./mark/light-60.webp");
+  }
+  .dark .hx-mark-48 {
+    background-image: url("./mark/dark-60.webp");
+  }
+  .hx-mark-72 {
+    background-image: url("./mark/light-90.webp");
+  }
+  .dark .hx-mark-72 {
+    background-image: url("./mark/dark-90.webp");
+  }
+  .hx-author {
+    background-image: url("./mark/author-70.webp");
+  }
+}
+@media (min-resolution: 1.26dppx) {
+  .hx-mark-20 {
+    background-image: url("./mark/light-30.webp");
+  }
+  .dark .hx-mark-20 {
+    background-image: url("./mark/dark-30.webp");
+  }
+  .hx-mark-32 {
+    background-image: url("./mark/light-48.webp");
+  }
+  .dark .hx-mark-32 {
+    background-image: url("./mark/dark-48.webp");
+  }
+  .hx-mark-48 {
+    background-image: url("./mark/light-72.webp");
+  }
+  .dark .hx-mark-48 {
+    background-image: url("./mark/dark-72.webp");
+  }
+  .hx-mark-72 {
+    background-image: url("./mark/light-108.webp");
+  }
+  .dark .hx-mark-72 {
+    background-image: url("./mark/dark-108.webp");
+  }
+  .hx-author {
+    background-image: url("./mark/author-84.webp");
+  }
+}
+@media (min-resolution: 1.51dppx) {
+  .hx-mark-20 {
+    background-image: url("./mark/light-35.webp");
+  }
+  .dark .hx-mark-20 {
+    background-image: url("./mark/dark-35.webp");
+  }
+  .hx-mark-32 {
+    background-image: url("./mark/light-56.webp");
+  }
+  .dark .hx-mark-32 {
+    background-image: url("./mark/dark-56.webp");
+  }
+  .hx-mark-48 {
+    background-image: url("./mark/light-84.webp");
+  }
+  .dark .hx-mark-48 {
+    background-image: url("./mark/dark-84.webp");
+  }
+  .hx-mark-72 {
+    background-image: url("./mark/light-126.webp");
+  }
+  .dark .hx-mark-72 {
+    background-image: url("./mark/dark-126.webp");
+  }
+  .hx-author {
+    background-image: url("./mark/author-98.webp");
+  }
+}
+@media (min-resolution: 1.76dppx) {
+  .hx-mark-20 {
+    background-image: url("./mark/light-40.webp");
+  }
+  .dark .hx-mark-20 {
+    background-image: url("./mark/dark-40.webp");
+  }
+  .hx-mark-32 {
+    background-image: url("./mark/light-64.webp");
+  }
+  .dark .hx-mark-32 {
+    background-image: url("./mark/dark-64.webp");
+  }
+  .hx-mark-48 {
+    background-image: url("./mark/light-96.webp");
+  }
+  .dark .hx-mark-48 {
+    background-image: url("./mark/dark-96.webp");
+  }
+  .hx-mark-72 {
+    background-image: url("./mark/light-144.webp");
+  }
+  .dark .hx-mark-72 {
+    background-image: url("./mark/dark-144.webp");
+  }
+  .hx-author {
+    background-image: url("./mark/author-112.webp");
+  }
+}
+@media (min-resolution: 2.01dppx) {
+  .hx-mark-20 {
+    background-image: url("./mark/light-60.webp");
+  }
+  .dark .hx-mark-20 {
+    background-image: url("./mark/dark-60.webp");
+  }
+  .hx-mark-32 {
+    background-image: url("./mark/light-96.webp");
+  }
+  .dark .hx-mark-32 {
+    background-image: url("./mark/dark-96.webp");
+  }
+  .hx-mark-48 {
+    background-image: url("./mark/light-144.webp");
+  }
+  .dark .hx-mark-48 {
+    background-image: url("./mark/dark-144.webp");
+  }
+  .hx-mark-72 {
+    background-image: url("./mark/light-216.webp");
+  }
+  .dark .hx-mark-72 {
+    background-image: url("./mark/dark-216.webp");
+  }
+  .hx-author {
+    background-image: url("./mark/author-168.webp");
+  }
+}

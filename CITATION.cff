@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: If you write about HELIX, you can cite it like this.
+title: HELIX
+abstract: Open-source, self-hosted workspace for customer feedback, bug tracking and supervised coding agents.
+type: software
+authors:
+  - name: Dhruv
+    website: https://github.com/dhruv-programmes
+version: 0.1.0
+license: Apache-2.0
+repository-code: https://github.com/dhruv-programmes/helix
+url: https://dhruv-programmes.github.io/helix/
+keywords: [bug tracking, customer feedback, coding agents, self-hosted, model context protocol]

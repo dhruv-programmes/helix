@@ -1,0 +1,259 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>HELIX artwork</title>
+<style>
+  body { margin: 0; background: #0b0b10; }
+  canvas { display: block; }
+</style>
+<canvas></canvas>
+<script type="module">
+  // Draws the two strands of HELIX with a small path tracer: the issue and the agent's run, held together by evidence.
+  // render.mjs opens this page, waits for `done`, and saves the picture. Nothing here is loaded from the network.
+  const ask = new URLSearchParams(location.search);
+  const number = (name, fallback) => Number(ask.get(name) ?? fallback);
+  const vector = (name, fallback) => (ask.get(name) ?? fallback).split(",").map(Number);
+  const width = number("width", 1200);
+  const height = number("height", 630);
+  const samples = number("samples", 160);
+  const canvas = document.querySelector("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const gl = canvas.getContext("webgl2", { preserveDrawingBuffer: true, antialias: false });
+  gl.getExtension("EXT_color_buffer_float");
+
+  const vertex = `#version 300 es
+  void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0, 0, 1); }`;
+
+  const trace = `#version 300 es
+  precision highp float;
+  precision highp int;
+  uniform sampler2D before;
+  uniform vec2 size;
+  uniform int pass;
+  uniform vec3 eye, target;
+  uniform float roll, zoom, focus, aperture, proven;
+  uniform vec2 rungsShown, shift;
+  uniform float HALF;         // half the width of a strand
+  out vec4 color;
+
+  const float PI = 3.14159265;
+  const float R = 1.0;        // distance of a strand from the axis
+  const float PITCH = 4.6;    // length of one turn
+  const float THICK = 0.028;
+  const float STEP = 0.575;   // between two rungs
+  uint seed;
+  float rnd() {
+    seed = seed * 747796405u + 2891336453u;
+    uint w = ((seed >> ((seed >> 28u) + 4u)) ^ seed) * 277803737u;
+    return float((w >> 22u) ^ w) / 4294967296.0;
+  }
+
+  float strands(vec3 p) {
+    float r = length(p.yz);
+    float along = p.x - PITCH * atan(p.z, p.y) / (2.0 * PI);
+    along -= PITCH * 0.5 * round(along / (PITCH * 0.5));
+    // The band is steeper than the axis, so the real distance is a little shorter.
+    float slope = inversesqrt(1.0 + pow(PITCH / (2.0 * PI * max(r, 0.25)), 2.0));
+    vec2 q = abs(vec2(r - R, along * slope)) - vec2(THICK, HALF * slope) + 0.024;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.024;
+  }
+  float rungs(vec3 p, out float id) {
+    float best = 1e9;
+    float near = round(p.x / STEP);
+    for (float k = -1.0; k <= 1.0; k++) {
+      float n = near + k;
+      if (n < rungsShown.x || n > rungsShown.y) continue;
+      float a = 2.0 * PI * n * STEP / PITCH;
+      vec3 d = vec3(0.0, cos(a), sin(a));
+      vec3 q = p - vec3(n * STEP, 0.0, 0.0);
+      float t = clamp(dot(q, d), -R + 0.05, R - 0.05);
+      // The first kind of proof is only a claim, so its rung is dashed.
+      if (mod(n, 6.0) == 0.0) t = clamp(round(t / 0.27) * 0.27 + clamp(t - round(t / 0.27) * 0.27, -0.055, 0.055), -R + 0.05, R - 0.05);
+      float s = length(q - d * t) - 0.046;
+      if (s < best) { best = s; id = n; }
+    }
+    return best;
+  }
+  float map(vec3 p, out float id) {
+    float a = strands(p);
+    float rung;
+    float b = rungs(p, rung);
+    id = a < b ? -1000.0 : rung;
+    return min(a, b);
+  }
+  float map(vec3 p) { float id; return map(p, id); }
+  vec3 normalAt(vec3 p) {
+    vec2 e = vec2(1, -1) * 0.0006;
+    return normalize(e.xyy * map(p + e.xyy) + e.yyx * map(p + e.yyx) + e.yxy * map(p + e.yxy) + e.xxx * map(p + e.xxx));
+  }
+  bool hit(vec3 o, vec3 d, out vec3 p, out float id) {
+    float t = 0.004;
+    for (int i = 0; i < 150; i++) {
+      p = o + d * t;
+      float s = map(p, id);
+      if (s < 0.0005 * (1.0 + t * 0.4)) return true;
+      t += s * 0.72;
+      if (t > 26.0) break;
+    }
+    return false;
+  }
+  float box(vec3 d, vec3 at, vec2 half_, float soft) {
+    vec3 u = normalize(cross(at, vec3(0.03, 0.02, 1)));
+    vec3 v = cross(u, at);
+    float f = dot(d, at);
+    if (f <= 0.0) return 0.0;
+    vec2 q = abs(vec2(dot(d, u), dot(d, v)) / f) - half_;
+    return 1.0 - smoothstep(-soft, soft, max(q.x, q.y));
+  }
+  // A dark studio with three soft lamps.
+  vec3 studio(vec3 d) {
+    vec3 c = vec3(0.012, 0.012, 0.018) + vec3(0.03, 0.03, 0.045) * smoothstep(-0.6, 1.0, d.y);
+    c += vec3(5.0, 5.0, 5.4) * box(d, normalize(vec3(-0.55, 0.95, 0.55)), vec2(0.5, 0.3), 0.18);
+    c += vec3(1.5, 1.55, 1.9) * box(d, normalize(vec3(0.9, 0.25, 0.7)), vec2(0.22, 0.75), 0.2);
+    c += vec3(0.75, 0.7, 1.05) * box(d, normalize(vec3(-0.2, -0.9, -0.5)), vec2(0.9, 0.35), 0.35);
+    return c;
+  }
+  vec3 rungColor(float id) {
+    float kind = mod(id, 6.0);
+    if (id > proven) return vec3(0.0);
+    return kind == 0.0 ? vec3(0.16, 0.42, 1.0) : vec3(0.045, 0.5, 0.17);
+  }
+  vec3 path(vec3 o, vec3 d) {
+    vec3 light = vec3(0), through = vec3(1);
+    for (int bounce = 0; bounce < 5; bounce++) {
+      vec3 p; float id;
+      if (!hit(o, d, p, id)) {
+        // Seen directly, the room is the plain background, so that a page can continue it.
+        return light + (bounce == 0 ? vec3(0.0) : through * studio(d));
+      }
+      vec3 n = normalAt(p);
+      float z = rnd() * 2.0 - 1.0, a = rnd() * 2.0 * PI;
+      vec3 ball = vec3(sqrt(1.0 - z * z) * vec2(cos(a), sin(a)), z);
+      if (id > -999.0) {
+        vec3 glow = rungColor(id);
+        if (glow.g > 0.0) {
+          light += through * glow * (bounce == 0 ? 1.05 : 3.4);
+          if (bounce > 0) return light;
+          through *= 0.12;
+          d = normalize(reflect(d, n) + ball * 0.25);
+        } else {
+          through *= vec3(0.075, 0.075, 0.09);
+          d = normalize(n + ball * 0.999);
+        }
+      } else {
+        float fresnel = pow(1.0 - max(dot(-d, n), 0.0), 5.0);
+        through *= mix(vec3(0.74, 0.74, 0.8), vec3(1), fresnel);
+        // Brushed: mostly a mirror, with a soft share that carries the shape.
+        d = rnd() < 0.3 ? normalize(n + ball * 0.999) : normalize(reflect(d, n) + ball * 0.17 * sqrt(rnd()));
+      }
+      if (dot(d, n) <= 0.0) d = reflect(d, n);
+      o = p + n * 0.003;
+    }
+    return light;
+  }
+  void main() {
+    ivec2 pixel = ivec2(gl_FragCoord.xy);
+    seed = uint(pixel.x) * 1973u + uint(pixel.y) * 9277u + uint(pass) * 26699u + 1u;
+    rnd(); rnd();
+    vec2 uv = (gl_FragCoord.xy + vec2(rnd(), rnd()) - 0.5 - size * 0.5) / size.y;
+    uv -= shift;
+    float c = cos(roll), s = sin(roll);
+    uv = mat2(c, s, -s, c) * uv;
+    vec3 front = normalize(target - eye);
+    vec3 right = normalize(cross(front, vec3(0, 1, 0)));
+    vec3 up = cross(right, front);
+    vec3 d = normalize(front * zoom + right * uv.x + up * uv.y);
+    vec3 at = eye + d * focus / dot(d, front);
+    float a = rnd() * 2.0 * PI;
+    vec3 o = eye + (right * cos(a) + up * sin(a)) * sqrt(rnd()) * aperture;
+    vec3 sum = pass == 0 ? vec3(0) : texelFetch(before, pixel, 0).rgb;
+    vec3 now = min(path(o, normalize(at - o)), vec3(8.0));
+    color = vec4(sum + now, 1);
+  }`;
+
+  const show = `#version 300 es
+  precision highp float;
+  uniform sampler2D before;
+  uniform float count;
+  out vec4 color;
+  void main() {
+    vec3 c = texelFetch(before, ivec2(gl_FragCoord.xy), 0).rgb / count;
+    c = c * 0.95;
+    c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
+    c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
+    vec3 ground = vec3(11.0, 11.0, 16.0) / 255.0;
+    // A little noise hides the steps between two dark tones.
+    float noise = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+    color = vec4(ground + c * (1.0 - ground) + (max(c.r, c.g) > 0.004 ? noise / 255.0 : 0.0), 1);
+  }`;
+
+  const program = (fragment) => {
+    const made = gl.createProgram();
+    for (const [kind, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+      const shader = gl.createShader(kind);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+      gl.attachShader(made, shader);
+    }
+    gl.linkProgram(made);
+    if (!gl.getProgramParameter(made, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(made));
+    return made;
+  };
+  const buffers = [0, 1].map(() => {
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, width, height);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    const frame = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+    return { texture, frame };
+  });
+  const tracing = program(trace);
+  const showing = program(show);
+  const at = (name) => gl.getUniformLocation(tracing, name);
+  gl.viewport(0, 0, width, height);
+  gl.enable(gl.SCISSOR_TEST);
+  const TILE = 420;
+  const started = performance.now();
+  window.renderer = (() => {
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "unknown";
+  })();
+  for (let pass = 0; pass < samples; pass++) {
+    gl.useProgram(tracing);
+    gl.uniform2f(at("size"), width, height);
+    gl.uniform1i(at("pass"), pass);
+    gl.uniform3fv(at("eye"), vector("eye", "0,0,9"));
+    gl.uniform3fv(at("target"), vector("target", "0,0,0"));
+    gl.uniform1f(at("roll"), number("roll", 0));
+    gl.uniform1f(at("zoom"), number("zoom", 2.2));
+    gl.uniform1f(at("focus"), number("focus", 8.2));
+    gl.uniform1f(at("aperture"), number("aperture", 0.05));
+    gl.uniform1f(at("proven"), number("proven", 100));
+    gl.uniform1f(at("HALF"), number("half", 0.44));
+    gl.uniform2fv(at("shift"), vector("shift", "0,0"));
+    gl.uniform2fv(at("rungsShown"), vector("rungs", "-1000,1000"));
+    gl.bindTexture(gl.TEXTURE_2D, buffers[pass % 2].texture);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, buffers[(pass + 1) % 2].frame);
+    // In tiles, because Windows resets a graphics card that is busy for two seconds.
+    for (let y = 0; y < height; y += TILE)
+      for (let x = 0; x < width; x += TILE) {
+        gl.scissor(x, y, TILE, TILE);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, new Float32Array(4));
+    window.progress = pass + 1;
+    await new Promise((next) => setTimeout(next));
+  }
+  gl.scissor(0, 0, width, height);
+  gl.useProgram(showing);
+  gl.uniform1f(gl.getUniformLocation(showing, "count"), samples);
+  gl.bindTexture(gl.TEXTURE_2D, buffers[samples % 2].texture);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  window.took = Math.round(performance.now() - started);
+  window.done = true;
+</script>

@@ -1,0 +1,103 @@
+# HELIX with a Postgres database. Start it with: docker compose up -d
+# Then open http://localhost:4000. The first person to open it creates the workspace.
+# Settings go in a file named .env next to this one; .env.example lists them all.
+services:
+  helix:
+    image: ${HELIX_IMAGE:-helix:local}
+    build: { context: ., dockerfile: docker/Dockerfile, target: server }
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+    ports:
+      # Only this machine can reach it. Put a reverse proxy with HTTPS in front, or set HELIX_BIND=0.0.0.0.
+      - "${HELIX_BIND:-127.0.0.1}:${HELIX_PORT:-4000}:4000"
+    environment:
+      DATABASE_URL: postgres://helix:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/helix
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:${HELIX_PORT:-4000}}
+      HELIX_SECRET_KEY: ${HELIX_SECRET_KEY:-}
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+      ALLOW_PRIVATE_NETWORK: ${ALLOW_PRIVATE_NETWORK:-}
+      STORAGE_URL: ${STORAGE_URL:-}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      LOG_LEVEL: ${LOG_LEVEL:-}
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: helix
+      POSTGRES_DB: helix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      # Over the network: the server that only prepares a new volume listens on its socket and is stopped again.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U helix -d helix"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Files in an S3 bucket instead of the data volume: docker compose --profile minio up -d
+  # with STORAGE_URL=s3://helix and S3_ENDPOINT=http://minio:9000 in .env
+  minio:
+    profiles: [minio]
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-}
+    volumes:
+      - minio:/data
+  minio-bucket:
+    profiles: [minio]
+    image: minio/mc:latest
+    depends_on: [minio]
+    environment:
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+    entrypoint: ["/bin/sh", "-c", 'until mc alias set helix http://minio:9000 "$$S3_ACCESS_KEY_ID" "$$S3_SECRET_ACCESS_KEY"; do sleep 1; done; mc mb --ignore-existing helix/helix']
+
+  # Runs coding agents in a container: docker compose --profile runner up -d
+  # Add a runner in HELIX first, and put its token in .env as HELIX_RUNNER_TOKEN.
+  runner:
+    profiles: [runner]
+    image: ${HELIX_RUNNER_IMAGE:-helix-runner:local}
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: runner
+      args: { AGENTS: "${RUNNER_AGENTS:-}" }
+    restart: unless-stopped
+    environment:
+      HELIX_URL: http://helix:4000
+      HELIX_RUNNER_TOKEN: ${HELIX_RUNNER_TOKEN:-}
+      HELIX_AGENTS: ${HELIX_AGENTS:-}
+      HELIX_ALLOW_PATHS: ${HELIX_ALLOW_PATHS:-}
+      HELIX_AGENT_ENV: ${HELIX_AGENT_ENV:-}
+      HELIX_COMMAND_ENV: ${HELIX_COMMAND_ENV:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      CODEX_API_KEY: ${CODEX_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      CURSOR_API_KEY: ${CURSOR_API_KEY:-}
+    volumes:
+      - runner:/work
+
+volumes:
+  data:
+  postgres:
+  minio:
+  runner:

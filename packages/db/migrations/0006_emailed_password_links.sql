@@ -1,0 +1,1 @@
+ALTER TABLE "password_links" ADD COLUMN "emailed" boolean DEFAULT false NOT NULL;

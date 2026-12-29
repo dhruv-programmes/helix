@@ -1,0 +1,8 @@
+{"type":"system","subtype":"init","session_id":"5f0c","tools":["Bash"],"cwd":"$WORKDIR"}
+{"type":"assistant","session_id":"5f0c","message":{"content":[{"type":"thinking","thinking":"hm"},{"type":"text","text":"I'll look at the failing test."},{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"pnpm test","description":"Run tests"}}]}}
+{"type":"user","session_id":"5f0c","message":{"content":[{"type":"tool_result","tool_use_id":"t1","is_error":true,"content":"Exit code 1\n1 failed"}]}}
+{"type":"assistant","session_id":"5f0c","message":{"content":[{"type":"tool_use","id":"t2","name":"Edit","input":{"file_path":"$WORKDIR/src/cart.ts","old_string":"a","new_string":"b"}}]}}
+{"type":"user","session_id":"5f0c","message":{"content":[{"type":"tool_result","tool_use_id":"t2","content":[{"type":"text","text":"Updated"}]}]}}
+warning: something that is not JSON
+{"type":"something_new","session_id":"5f0c"}
+{"type":"result","subtype":"success","is_error":false,"result":"Fixed it.\n\nOutcome: solved","session_id":"5f0c","num_turns":3,"total_cost_usd":0.12,"usage":{"input_tokens":10,"cache_read_input_tokens":1000,"cache_creation_input_tokens":200,"output_tokens":80}}

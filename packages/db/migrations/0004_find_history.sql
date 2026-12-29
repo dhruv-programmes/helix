@@ -1,0 +1,2 @@
+CREATE INDEX "activity_actor_ix" ON "activity" USING btree ("workspace_id","verb",lower(coalesce("actor"->>'id', "actor"->>'name')),"id" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX "search_documents_commit_ix" ON "search_documents" USING btree ("workspace_id",(split_part("id", '/', 2)) COLLATE "C") WHERE "search_documents"."type" = 'commit';

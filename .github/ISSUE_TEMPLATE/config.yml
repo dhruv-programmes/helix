@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/dhruv-programmes/helix/security/advisories/new
+    about: Please report it privately, not as an issue.
+  - name: Documentation
+    url: https://dhruv-programmes.github.io/helix/docs/
+    about: Self-hosting, the widget, the runner and the MCP server.
