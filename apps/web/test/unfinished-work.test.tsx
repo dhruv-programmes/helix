@@ -1,10 +1,11 @@
 import type { Agent, Execution, Runner, SyncCollection } from "@helix/contracts";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { openRunAgain, useOverlays } from "@/app/dialogs.ts";
 import { queryClient } from "@/data/queries.ts";
 import { store } from "@/data/store.ts";
+import { useSession } from "@/data/sync.ts";
 import { ExecutionDetail } from "@/modules/executions/execution.tsx";
 
 const api = vi.hoisted(() => vi.fn());
@@ -16,6 +17,7 @@ const left = {
   number: 7,
   issueId: "iss_1",
   agentId: "agt_1",
+  createdBy: { type: "system", id: null },
   runnerId: "run_1",
   environment: "local",
   state: "failed",
@@ -45,6 +47,8 @@ afterEach(() => {
   queryClient.clear();
   for (const id of ["agt_1", "run_1", "exe_1", "exe_0"]) store.settle(id);
   window.history.replaceState(null, "", "/");
+  useSession.setState({ connection: "connecting" });
+  vi.unstubAllGlobals();
 });
 const show = (run: Execution) => {
   put("executions", run);
@@ -89,4 +93,24 @@ it("starts over only where there is work to leave behind", () => {
   openRunAgain({ ...left, headSha: null, filesChanged: 0 });
   expect(useOverlays.getState().resolve).toEqual({ issueId: "iss_1", previousExecutionId: "exe_1" });
   useOverlays.setState({ resolve: null });
+});
+
+it("opens on the evidence of a run that finished since this device last heard of it, and then stays where it is", () => {
+  const shown = () => screen.getByRole("tab", { selected: true }).textContent;
+  const change = (state: Execution["state"]) =>
+    act(() => put("executions", { ...left, state, failureReason: null } as Execution));
+  // A run that works streams its log.
+  vi.stubGlobal(
+    "EventSource",
+    class extends EventTarget {
+      close() {}
+    },
+  );
+  show({ ...left, state: "running", failureReason: null });
+  expect(shown()).toBe("Work log");
+  change("ready");
+  expect(shown()).toBe("Evidence");
+  act(() => useSession.setState({ connection: "live" }));
+  change("running");
+  expect(shown(), "nobody is moved while they read").toBe("Evidence");
 });

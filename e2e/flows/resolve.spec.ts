@@ -101,6 +101,7 @@ test("a run that was not allowed to push is pushed by the person who approves it
   await expect(page.getByText("HELIX's checks passed on")).toBeVisible({ timeout: 60_000 });
 
   await page.keyboard.press("a");
+  await expect(page.getByRole("form", { name: "Approve" }).getByRole("textbox")).toBeFocused();
   await page.keyboard.press("ControlOrMeta+Enter");
   await page.getByRole("button", { name: "Open a pull request" }).click();
   await expect(page.locator('[data-obj^="pull_request:"]').first()).toBeVisible({ timeout: 30_000 });
@@ -117,6 +118,7 @@ test("an agent asks, a person answers, and it goes on from there", async ({ page
   await expect(question).toContainText("add the two numbers, or multiply them?", { timeout: 60_000 });
   await expect(page.getByText("Needs an answer").first()).toBeVisible();
   await page.keyboard.press("a");
+  await expect(question.getByRole("textbox")).toBeFocused();
   await page.keyboard.type("Add them up.");
   await page.keyboard.press("ControlOrMeta+Enter");
   await page.getByRole("button", { name: "Watch" }).click();

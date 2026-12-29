@@ -38,6 +38,7 @@ import { hrefFor, refKey } from "@/data/objects.ts";
 import { isFavorite, toggleFavorite, usePreference } from "@/data/preferences.ts";
 import { prefetchApi, useApi } from "@/data/queries.ts";
 import { store } from "@/data/store.ts";
+import { useSession } from "@/data/sync.ts";
 import { ApiError } from "@/lib/api.ts";
 import { money, plural } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
@@ -263,8 +264,12 @@ function Body({ run, page }: { run: Execution; page: boolean }) {
   useReadReviewRequests(run.id);
   const detail = useApi("executions.get", { params: { id: run.id } });
   const [chosen, choose] = useChoice("tab", page);
-  // Decided on arrival. A run that finishes while someone reads its log does not take the log away.
-  const [initial] = useState(() => firstTab(run));
+  // Decided on arrival. A run that finishes while someone reads its log does not take the log away. After a reload the
+  // copy on this device comes first, which can still say that a finished run is working, so that does not decide it.
+  const isCopy = useSession((session) => session.connection === "connecting");
+  const [decided, decide] = useState<RunTab | null>(null);
+  const initial = decided ?? firstTab(run);
+  if (decided === null && !isCopy) decide(initial);
   const tab = RUN_TABS.find((each) => each === chosen) ?? initial;
   const setTab = useCallback((next: RunTab) => choose(next === initial ? null : next), [choose, initial]);
   const openFile = useCallback(
