@@ -1241,11 +1241,12 @@ describe("events", () => {
     await runner.events(job, [0, 1, 2]);
     await runner.events(job, [0, 1, 2]);
     await runner.events(job, [2, 3]);
+    // A database server tells it over another connection, in order, but not before the request is answered.
+    await expect.poll(() => heard).toEqual([`${id}:0:2`, `${id}:3:3`]);
     await stop();
     const { events, hasMore } = await owner.call("executions.events", { params: { id }, query: { limit: 3 } });
     expect(events.map(({ seq }) => seq)).toEqual([0, 1, 2]);
     expect(hasMore).toBe(true);
-    expect(heard).toEqual([`${id}:0:2`, `${id}:3:3`]);
   });
 
   it("tells a busy runner at once that someone stopped its run", async () => {

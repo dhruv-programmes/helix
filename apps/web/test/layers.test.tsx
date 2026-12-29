@@ -20,6 +20,7 @@ import { ConfirmHost, confirmAction, Dialog } from "@/components/ui/dialog.tsx";
 import { queryClient } from "@/data/queries.ts";
 import { store } from "@/data/store.ts";
 import { useSession } from "@/data/sync.ts";
+import { calendarDay } from "@/lib/format.ts";
 
 const time = (day: number) => `2026-01-0${day}T00:00:00.000Z`;
 const issue = (n: number, more: Partial<Issue> = {}) =>
@@ -256,7 +257,8 @@ describe("the due date", () => {
 
     open({ commandId: "issue.dueDate", context: here });
     // The day it has now is on the list as well.
-    expect(options().find((text) => text.startsWith("1 May 2031"))).toContain("Current");
+    const day = calendarDay("2031-05-01T00:00:00.000Z");
+    expect(options().find((text) => text.startsWith(day))).toContain("Current");
     type("no due");
     await waitFor(() => expect(options()[0]).toContain("No due date"));
     key("Enter");
