@@ -5,7 +5,7 @@
 
 # pnpm comes from its own package, because the corepack in some Node.js images cannot start this version. It has to be the
 # version in package.json. The first start fetches the program for this processor and checks its signature.
-FROM node:22-bookworm-slim AS pnpm
+FROM node:26-bookworm-slim AS pnpm
 ADD --checksum=sha256:ca362a16f2e1c3cfa81d406f3242446179a0e4aea457ba3e9e6c39e6476aba65 https://registry.npmjs.org/pnpm/-/pnpm-12.16.1.tgz /tmp/pnpm.tgz
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/* \
   && mkdir /opt/pnpm-cli && tar -xzf /tmp/pnpm.tgz -C /opt/pnpm-cli --strip-components=1 && rm /tmp/pnpm.tgz \
@@ -22,7 +22,7 @@ COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --offline
 RUN pnpm --filter @helix/web --filter @helix/widget --filter @helix/api --filter @helix/runner build
 
-FROM node:22-bookworm-slim AS server
+FROM node:26-bookworm-slim AS server
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=4000 HELIX_DATA_DIR=/data DATABASE_URL=embedded:/data/db WEB_DIR=/app/web WIDGET_DIR=/app/widget
 WORKDIR /app
 COPY --from=build /src/apps/api/dist ./
